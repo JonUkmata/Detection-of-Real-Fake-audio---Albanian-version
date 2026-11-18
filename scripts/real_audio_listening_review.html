@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="sq">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Shqyrtimi i audios reale</title>
+<style>
+body{font:18px system-ui,sans-serif;max-width:800px;margin:30px auto;padding:0 18px;background:#f5f7fa;color:#172333}
+main{background:white;padding:24px;border-radius:12px}button,label{margin:7px 6px 7px 0}button{padding:10px 14px;cursor:pointer}
+fieldset{border:1px solid #bcc6d0;border-radius:6px}fieldset label{display:block;padding:8px}input[type=radio]{width:20px;height:20px;vertical-align:middle}
+audio,textarea{width:100%;box-sizing:border-box;margin:12px 0}textarea{font:inherit;padding:10px}#transcript{white-space:pre-wrap;font-size:1.2em}
+.hint{font-size:.9em;color:#40536a}#technical,#validation{color:#9b3217}#storage{font-size:.9em}nav{display:flex;flex-wrap:wrap}code{overflow-wrap:anywhere}
+</style>
+<h1>Shqyrtimi i audios reale</h1>
+<p>Kontrollo përputhjen me tekstin, jo origjinën human ose cilësinë e një classifier-i.
+Gabimi i player-it është problem teknik, jo vlerësim audioje. Votat Common Voice nuk shfaqen.</p>
+<p id="progress" aria-live="polite"></p>
+<main>
+<h2 id="position"></h2><p id="identity" class="hint"></p>
+<p id="transcript"></p>
+<audio id="audio" controls preload="none"></audio>
+<p id="technical" role="status"></p>
+<button id="retry" type="button">Provo player-in përsëri</button>
+<fieldset id="choices"><legend>Përputhja audio / tekst</legend>
+<label><input type="radio" name="answer" value="matches"> Përputhet</label>
+<label><input type="radio" name="answer" value="differs"> Ka dallim</label>
+<label><input type="radio" name="answer" value="uncertain"> E pasigurt</label>
+</fieldset>
+<label for="note">Shënim (kërkohet për “Ka dallim” dhe “E pasigurt”)</label>
+<textarea id="note" rows="3"></textarea>
+<p id="validation" role="status"></p>
+<nav><button id="prev">Para</button><button id="next">Tjetra</button><button id="unreviewed">Tjetra pa shqyrtuar</button></nav>
+</main>
+<p id="storage" aria-live="polite"></p>
+<button id="export">Eksporto progresin JSON</button>
+<label>Importo eksportin JSON <input id="import" type="file" accept=".json,application/json"></label>
+<p class="hint">Progresi ruhet në localStorage të këtij browser-i dhe këtij origin-i
+(përdor gjithmonë 127.0.0.1:8765). Nuk shkruhet automatikisht në disk. Eksporti është
+snapshot më vete: ruaje në folder-in lokal të shqyrtimit, nën data/interim/.
+Notebook-u lexon eksportin me timestamp-in më të ri në emrin
+<code>real-audio-review-*.json</code> nga ky folder. Eksporto përsëri për përditësim;
+mbaji emrat unikë dhe eksportet e vjetra si backup, mos i mbishkruaj.</p>
+<p class="hint">Navigimi dhe playback nuk vendosin reviewed. Përgjigjet mund të korrigjohen.
+Teksti shfaqet bashkë me audion; kjo nuk është provë kuptueshmërie pa tekst ose MOS.
+Nuk ka transmetim në shërbime të jashtme.</p>
+<p class="hint">Manifest SHA-256: <code id="hash">__MANIFEST_SHA256__</code></p>
+<script id="manifest" type="application/json">__MANIFEST_JSON__</script>
+<script>
+"use strict";
+const manifestText = document.getElementById('manifest').textContent;
+const manifest = JSON.parse(manifestText);
+const manifestHash = document.getElementById('hash').textContent;
+const storageKey = 'real-audio-review-v1-' + manifestHash;
+const $ = id => document.getElementById(id);
+const radios = [...document.querySelectorAll('input[name="answer"]')];
+let position = 0, storageBlocked = false;
+let rows = manifest.recordings.map(row => ({recording_id: row.recording_id,
+  candidate_id: row.candidate_id, review_status: 'pending', answer: '', note: '', playback_error: false}));
+
+function exportData() { return {schema_version: 1, manifest_sha256: manifestHash, rows}; }
+
+function validate(data, allowDraft = false) {
+  if (data.schema_version !== 1 || data.manifest_sha256 !== manifestHash ||
+      !Array.isArray(data.rows) || data.rows.length !== manifest.recordings.length)
+    throw Error('Eksporti nuk përputhet me manifestin dhe 51 regjistrimet.');
+  data.rows.forEach((row, index) => {
+    const source = manifest.recordings[index];
+    const fields = ['answer','candidate_id','note','playback_error','recording_id','review_status'];
+    if (JSON.stringify(Object.keys(row).sort()) !== JSON.stringify(fields) ||
+        row.recording_id !== source.recording_id || row.candidate_id !== source.candidate_id ||
+        typeof row.note !== 'string' || typeof row.playback_error !== 'boolean')
+      throw Error('Identitete, rend ose fusha të papërputhura.');
+    if (row.review_status === 'pending' && row.answer === '') return;
+    if (row.review_status !== 'reviewed' || !['matches','differs','uncertain'].includes(row.answer))
+      throw Error('Status ose përgjigje e pavlefshme.');
+    if (!allowDraft && row.answer !== 'matches' && !row.note.trim())
+      throw Error('Plotëso shënimin për çdo dallim ose pasiguri përpara eksportit.');
+  });
+  return data.rows.map(row => ({...row}));
+}
+
+function save() {
+  $('progress').textContent = rows.filter(row => row.review_status === 'reviewed').length + '/' + rows.length + ' reviewed';
+  if (storageBlocked) return;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify({...exportData(), position}));
+    $('storage').textContent = 'Progresi u ruajt në browser. Eksporto JSON për backup në disk.';
+  } catch (_) { $('storage').textContent = 'Ruajtja në browser dështoi. Eksporto JSON tani.'; }
+}
+
+function noteValid() {
+  const row = rows[position];
+  $('note').required = row.review_status === 'reviewed' && row.answer !== 'matches';
+  const valid = !$('note').required || Boolean(row.note.trim());
+  $('validation').textContent = valid ? '' : 'Kërkohet shënim; plotësoje ose korrigjo përgjigjen përpara navigimit/eksportit.';
+  return valid;
+}
+
+function render() {
+  const source = manifest.recordings[position], row = rows[position];
+  $('audio').pause();
+  $('audio').src = '/' + source.audio_path.split('/').map(encodeURIComponent).join('/');
+  $('position').textContent = 'Regjistrimi ' + (position + 1) + ' / ' + rows.length;
+  $('identity').textContent = source.candidate_id + ' · ' + source.recording_id.slice(0,17) + ' · ' + row.review_status;
+  $('transcript').textContent = source.original_text;
+  radios.forEach(radio => { radio.checked = radio.value === row.answer; });
+  $('note').value = row.note;
+  $('technical').textContent = row.playback_error ? 'Problem teknik playback i regjistruar. Nuk është vlerësim audioje; provo përsëri.' : '';
+  $('prev').disabled = position === 0;
+  $('next').disabled = position === rows.length - 1;
+  $('progress').textContent = rows.filter(item => item.review_status === 'reviewed').length + '/' + rows.length + ' reviewed';
+  noteValid();
+}
+
+function move(index) {
+  if (!noteValid()) { $('note').reportValidity(); return; }
+  position = index;
+  render(); save();
+}
+
+radios.forEach(radio => radio.addEventListener('change', () => {
+  rows[position].answer = radio.value;
+  rows[position].review_status = 'reviewed';
+  noteValid(); save();
+  $('identity').textContent = manifest.recordings[position].candidate_id + ' · reviewed';
+}));
+$('note').addEventListener('input', () => { rows[position].note = $('note').value; noteValid(); save(); });
+$('prev').onclick = () => move(Math.max(0, position - 1));
+$('next').onclick = () => move(Math.min(rows.length - 1, position + 1));
+$('unreviewed').onclick = () => {
+  for (let offset = 1; offset <= rows.length; offset++) {
+    const index = (position + offset) % rows.length;
+    if (rows[index].review_status === 'pending') { move(index); return; }
+  }
+  $('validation').textContent = 'Nuk ka regjistrime pending.';
+};
+$('audio').addEventListener('error', () => {
+  rows[position].playback_error = true;
+  $('technical').textContent = 'Gabim teknik playback. Provo përsëri; mos e përdor si vlerësim audioje.';
+  save();
+});
+$('retry').onclick = () => { $('audio').load(); }; // No autoplay or automatic rating.
+$('export').onclick = () => {
+  try {
+    validate(exportData());
+    const blob = new Blob([JSON.stringify(exportData(), null, 2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob), link = document.createElement('a');
+    link.href = url;
+    link.download = 'real-audio-review-' + new Date().toISOString().replace(/[:.]/g,'-') + '-' + crypto.randomUUID() + '.json';
+    link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) { $('validation').textContent = error.message; }
+};
+$('import').onchange = async event => {
+  try {
+    const file = event.target.files[0];
+    if (!file) return;
+    const incoming = validate(JSON.parse(await file.text()));
+    if (!confirm('Importi do të zëvendësojë progresin në këtë browser. Eksporto progresin aktual më parë. Vazhdo?')) return;
+    rows = incoming; position = 0; storageBlocked = false;
+    render(); save();
+  } catch (error) { $('validation').textContent = 'Importi u refuzua: ' + error.message; }
+  finally { event.target.value = ''; }
+};
+
+async function initialize() {
+  try {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(manifestText));
+    const actual = [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2,'0')).join('');
+    if (actual !== manifestHash) throw Error('Manifesti i faqes është ndryshuar. Ndalo.');
+  } catch (error) {
+    $('choices').disabled = true; $('note').disabled = true;
+    ['prev','next','unreviewed','export','import','retry'].forEach(id => { $(id).disabled = true; });
+    $('validation').textContent = error.message + ' Hape përmes http://127.0.0.1:8765/.';
+    return;
+  }
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (saved) {
+      const data = JSON.parse(saved); rows = validate(data, true);
+      if (Number.isInteger(data.position) && data.position >= 0 && data.position < rows.length) position = data.position;
+    }
+    $('storage').textContent = saved ? 'Progresi u rikthye nga browser-i.' : 'Fillim i ri: të gjitha pending; asnjë përgjigje e zgjedhur.';
+  } catch (_) {
+    storageBlocked = true;
+    $('storage').textContent = 'Progresi i ruajtur nuk lexohet; nuk do të mbishkruhet. Përdor një eksport të vlefshëm për import.';
+  }
+  render();
+}
+initialize();
+</script>
+</html>
