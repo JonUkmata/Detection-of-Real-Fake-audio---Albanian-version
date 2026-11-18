@@ -21,10 +21,11 @@ Phase 1 — Dataset Collection & Analysis.
 - **Completed:** read-only technical audit of the **51 real recordings** linked to the pilot.
 - **Completed:** retrospective notebooks 02–04 covering text selection, the synthetic
   pilot and the historical real-audio technical audit.
-- **Prepared:** notebook 05 and the local real-audio listening tool. Automated
-  fixture tests passed; actual browser rendering/playback and export/import
-  dialogs have not been tested. The author's real-audio listening and browser
-  progress are unverified; no export was found in the checked local review folder.
+- **Documented:** the author's manual audio/text review of all 51 real recordings:
+  51 reviewed, 51 matches, no differs/uncertain/pending or recorded playback errors.
+  Notebook 05 was executed against the pinned existing export on 2026-11-18.
+  This is one evaluator with text available, not classifier accuracy, MOS, WER
+  or human-origin verification. The exact listening date is not established.
 - **Not implemented:** classifier, final thesis dataset splits or application.
 
 See the [exploration notebook](notebooks/01_dataset_exploration.ipynb),
@@ -154,16 +155,23 @@ float32 at 16 kHz, without resampling, trimming or loudness normalization.
 
 No audio was regenerated to improve these results. This small pilot uses one
 model/one declared synthetic voice and preserves source-text inaccuracies.
-Its 50 text groups link to 51 real recordings with a completed technical audit;
-real-audio listening and audio/transcript alignment have not been verified.
+Its 50 text groups link to 51 real recordings with a completed technical audit
+and export-documented subjective audio/text review by the author. All 51 were
+marked matches with the transcript available; this does not prove noise-free or
+clipping-free audio, human origin or objective transcript accuracy.
 Supplied Common Voice splits have speaker imbalance and some
 normalized-text overlap; final leakage-safe evaluation remains to be designed.
 No classifier performance or broader generalization has been measured.
 
 ## Existing local real-audio review workflow
 
-[Notebook 05](notebooks/05_real_audio_listening_review.ipynb) documents the prepared
-tool and reads existing JSON exports; it has not been executed in this review.
+[Notebook 05](notebooks/05_real_audio_listening_review.ipynb) documents the procedure
+and computed aggregate results from one pinned, validated author export. All four
+code cells were executed in a clean .venv313 kernel on 2026-11-18 without audio access.
+It records the relative export path and SHA-256; future exports are not selected
+automatically. A missing pinned file produces an explicit local-unavailability
+message. The older page hint about selecting the newest filename does not control
+this notebook's pinned source.
 The generic [HTML template](scripts/real_audio_listening_review.html) is versioned.
 The generated page, individual manifest and exports remain ignored under
 `data/interim/real_audio_listening_review_001/`. Do not regenerate an existing
@@ -182,8 +190,16 @@ regularly into the local review folder using the unique generated filename; reta
 older exports. Import validates the manifest and recording identities, then asks
 for confirmation before replacing browser progress. Export current progress first.
 Browser storage and exported files do not synchronize automatically. Stop the
-server with **Ctrl+C** in its terminal. Actual browser/playback behavior remains
-for the author to verify; fixture tests do not establish practical playback.
+server with **Ctrl+C** in its terminal. Automated fixture tests passed previously.
+The author has now supplied completed review responses; zero recorded playback
+errors does not prove testing of every interface function. Browser behavior and
+real export/import dialogs have not been independently tested by Codex, and current
+browser progress was not inspected. The exact listening date/order is unproven;
+2026-11-18 is the documentation/verification date.
+
+Phase 1 remains in progress. Next discuss data expansion and a leakage-safe
+speaker/text-aware split protocol before new synthesis or training. No final
+dataset, implemented pilot-text isolation or final splits are claimed.
 
 ## Sources, licensing and local-only artifacts
 

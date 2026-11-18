@@ -181,3 +181,30 @@ Only source, generic template, tests, notebooks and documentation belong in the
 local commits. Generated HTML, individual manifests/reviews, raw audio, synthetic
 audio and model cache remain ignored and untracked. No synthesis, audio decoding,
 manifest regeneration or push is part of this final review.
+
+## Real-audio manual review follow-up — documented 2026-11-18
+
+After the earlier preparation check, the author supplied one existing export in
+the review folder. The existing validator confirmed its manifest linkage, IDs
+and order: 51 unique recordings, all reviewed and matches, 0 differs, uncertain,
+pending or recorded playback errors. The author assessed audio/text correspondence
+with the text available. This is a subjective single-evaluator result, not
+classifier accuracy, MOS, WER, proof of human origin or absence of noise/clipping.
+Zero recorded playback errors does not establish full interface/dialog testing.
+The exact listening date/order is not proven; the date above is documentation
+and verification, not an inferred listening date from the filename.
+
+Pinned relative export:
+`data/interim/real_audio_listening_review_001/real-audio-review-2026-11-18T10-26-27-468Z-534dc0e8-2b85-49dc-a17a-2e4efd87a968.json`.
+SHA-256: `308aa6dff578ae6186ae2826c4e21ae61b781550a51d9a168d17fffed455defd`.
+Only one export was present; its complete validated content and the author's
+handoff establish the source choice, rather than filename sorting alone.
+Notebook 05 now pins that path/hash and computes aggregates with the existing
+validator. Its four code cells ran in a clean .venv313 kernel without audio access;
+no notebooks 01–04, technical audit or synthesis were rerun. Export/manifest hashes
+were unchanged before/after. Individual evidence stays ignored, outside Git.
+
+The synthetic pilot history and 47/3/0 ratings above remain unchanged. Phase 1 is
+still in progress; data-expansion strategy and leakage-safe split design are the
+next discussion, before new generation or training. No final dataset, classifier,
+implemented pilot-text isolation or final splits exist.

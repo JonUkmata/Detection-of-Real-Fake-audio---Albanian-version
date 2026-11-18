@@ -17,12 +17,13 @@ Status: MMS-TTS pilot implementation, technical verification and the author's
 manual listening review are complete: 50 reviewed, 47 ratings of 2 and 3 of 1.
 Phase 1 remains in progress. The three pilot commits are verified locally and
 in fetched origin/main as of 2026-11-12. The approved read-only technical audit
-of the 51 linked real recordings is complete. Notebook 05 and the real-audio
-listening tool are prepared and committed locally, without a push. Their preparation
-and fixture tests were verified on 2026-11-18; no real-review export was found in
-the checked review folder. Browser progress and the author's real-audio listening
-have not been verified. Human origin remains unverified. No trained classifier
-or final thesis splits exist. Do not start checks or experiments automatically.
+of the 51 linked real recordings is complete. The author's existing export now
+documents completed manual audio/text review: 51 reviewed, 51 matches, no differs,
+uncertain, pending or recorded playback errors. Notebook 05 was executed from a
+clean .venv313 kernel on 2026-11-18, reading a pinned export without audio access.
+The exact listening date/order and current browser storage are not independently
+verified. Human origin remains unverified. No trained classifier or final thesis
+splits exist. Do not start checks or experiments automatically.
 
 ## Completed
 
@@ -485,6 +486,52 @@ is recorded separately below and does not establish a push date for this entry.
   the author's listening/progress remain unverified, with no export found in
   the checked review folder at the preparation check.
 
+## Completed Real-audio Manual Review — documented 2026-11-18
+
+- The author supplied the existing JSON export after reporting completion in
+  this conversation. Only one export was found in the review folder. Its content
+  was validated with the existing `validate_export` mechanism against the local
+  manifest; selection did not rely on the filename or timestamp alone.
+- Relative export path:
+  `data/interim/real_audio_listening_review_001/real-audio-review-2026-11-18T10-26-27-468Z-534dc0e8-2b85-49dc-a17a-2e4efd87a968.json`.
+  Recalculated SHA-256:
+  `308aa6dff578ae6186ae2826c4e21ae61b781550a51d9a168d17fffed455defd`.
+  Manifest file: `data/interim/real_audio_listening_review_001/manifest.json`,
+  SHA-256 `0973e42c652994aa96e2c854c4c0eb696846f5a292800c28fb4dc24cda7189cf`.
+  File hashes differ conceptually from the canonical payload hash validated inside
+  the manifest/export. Individual artifacts remain ignored and untracked.
+- Verified from export rows: 51 unique recording IDs, all 51 reviewed and matches;
+  0 differs, 0 uncertain, 0 pending and 0 recorded playback errors. IDs/order and
+  manifest linkage match all 51 recordings in 50 text groups. No answers were
+  created or changed by this documentation work.
+- The author assessed audio/text correspondence with the transcript available
+  in the page. This is a subjective, single-evaluator review, not classifier
+  accuracy, MOS, WER, proof of human origin or an independent transcription.
+  `matches` does not establish absence of noise, clipping or other audio problems.
+  Zero recorded playback errors does not prove complete interface testing,
+  real export/import-dialog coverage or current browser-storage state.
+- Documentation/verification date: 2026-11-18. The exact date and order of listening
+  are not proven by the export; its filename timestamp is not a listening log.
+  The earlier pending/no-export entries above describe the earlier checks.
+- Notebook 05 now pins the reviewed relative path and expected SHA-256 and uses
+  the existing validator and computed aggregate counts. It will not silently
+  select a future export. If the pinned local export is absent, it explains that
+  the documented completion cannot be reverified locally, without substituting
+  another file or inventing results.
+- All four code cells executed successfully in one clean registered .venv313
+  kernel (Python 3.13.7), with temporary IPython profile, history disabled and
+  an audio-open guard. No notebooks 01–04, audio audit, TTS, browser or playback
+  were run. Non-audio input hashes match before/after; saved outputs are only
+  aggregate tables plus relative export provenance/hashes. nbformat passes.
+- The four existing private note files under the known external `thesis-notes/`
+  folder were read and receive append-only follow-ups for technical audit,
+  retrospective notebooks and this export-based manual review. Earlier entries
+  remain historical. No new bibliography or classifier result is asserted.
+- Phase 1 remains in progress. Final dataset design, speaker/text grouping,
+  source/channel confounds, additional generators/voices and evaluation protocol
+  require discussion. Pilot-text isolation and final splits are not implemented.
+  This documentation update is uncommitted; no staging, commit or push is performed.
+
 ## Verified Metadata Findings
 
 These observations apply to the current local Common Voice 27.0 Albanian
@@ -535,35 +582,29 @@ snapshot (`cv-corpus-27.0-2026-09-11`), discovered beneath
 
 ## Current Task
 
-The existing local listening tool and notebook 05 have passed preparation checks
-and fixture tests. Hand off to the author for actual browser/playback verification
-and manual audio/text review, preserving any existing browser progress. Do not
-recreate the tool or regenerate its manifest. No real-review export was found in
-the checked folder; browser progress and listening completion remain unverified.
+Review the documented synthetic pilot and technical/manual real-audio findings
+with the author and mentor. Notebook 05 summarizes the pinned, validated author
+export; browser storage and a full practical interface test remain unverified.
+Discuss dataset expansion and leakage-safe split design before new generation
+or training. Do not recreate the tool, regenerate its manifest or alter reviews.
 No exclusion thresholds, conversions, automatic exclusions or final dataset
 have been approved. Do not play audio, run ASR, validate transcripts, transform
 files or start inference automatically.
 
 ## Return Point
 
-Notebooks 01–04 dhe auditimi teknik janë përfunduar lokalisht. Notebook-u 05 dhe
-mjeti i dëgjimit janë përgatitur dhe ruajtur në commits lokale, pa push;
-përgatitja dhe testet me fixtures
-u verifikuan më 2026-11-18. Hapi i ardhshëm është kontrolli real i browser-it dhe
-playback-ut nga autori, pastaj vazhdimi i shqyrtimit manual duke ruajtur progresin.
-Nuk u gjet eksport në folder-in e kontrolluar; progresi në browser dhe dëgjimi i
-autorit nuk janë verifikuar. Mos nis automatikisht dëgjim ose eksperimente.
+Piloti sintetik dhe shqyrtimi teknik/manual i 51 regjistrimeve reale janë dokumentuar.
+Hapi tjetër është diskutimi i strategjisë së zgjerimit të të dhënave dhe i protokollit
+të splits pa leakage, përpara gjenerimit të ri ose trajnimit.
 
 ## Next Steps
 
-1. The author starts the existing page on localhost and checks rendering/playback
-   in the same browser/profile/origin used previously; preserve existing progress.
-2. Continue manual per-recording audio/text review and export uniquely named JSON
-   snapshots into the ignored review folder. Import replaces browser progress
-   only after validation and confirmation; export current progress first.
-3. Review an actual export when available. Keep source-format interpretation,
-   human-origin verification, exclusions, conversions and final splits separate;
-   this preparation check approves none of those scientific decisions.
+1. Discuss expansion of real/synthetic sources, voices and generators, with
+   provenance, permissions and source/channel-bias controls before implementation.
+2. Agree a speaker/text-group-aware evaluation protocol and pilot-text isolation
+   policy before new generation or training. No final splits exist yet.
+3. Review these documentation changes. Preserve the pinned local evidence;
+   no additional experiments, preprocessing or commits are started automatically.
 
 ## Open Questions
 
