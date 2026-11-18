@@ -151,3 +151,33 @@ Përdoruesi e ka përfunduar dëgjimin dhe plotësimin e 50 rreshtave. Pas shqyr
 të rezultateve, propozimit të commit-it dhe përditësimit të shënimeve, diskutohet
 hapi tjetër me mentorin.
 Mos nis automatikisht eksperimente të reja.
+
+Later Git status (2026-11-12): the user confirmed the three pilot commits were
+pushed. A successful `git fetch origin` and ancestry checks independently
+confirmed `784c8e6`, `4835a01` and `97755d33165b1ec4d9f86e4617e4f8deb519cf59`
+in local HEAD and fetched `origin/main` (tip: the last commit). This is a later
+verification, not a claim about the push date of historical entries. No push,
+audio check or experiment was performed in this documentation update; the next
+step is discussion of a read-only protocol for the 51 linked real recordings.
+
+## Later local review preparation — verified 2026-11-18
+
+The dated return points above describe earlier milestones. The real-audio
+technical audit and retrospective notebooks 02–04 are now complete. Notebook 05
+and the local listening tool are prepared; they do not establish completed
+real-audio listening or transcript alignment. See `PROJECT_STATE.md` for the
+current handoff and `README.md` for the localhost workflow.
+
+The full 46-test Python suite passed during the return check. The subsequent
+focused seven Python tests and the existing JavaScript test passed with artificial
+fixtures and isolated simulated DOM/storage. Code was reviewed without functional
+changes; these successful tests were not repeated merely for committing.
+Notebook schema and saved-output/privacy checks pass without executing notebooks.
+Actual browser rendering, playback and real export/import dialogs remain untested.
+No real-review export was found in `data/interim/real_audio_listening_review_001/`;
+the author's browser progress and listening have not been verified.
+
+Only source, generic template, tests, notebooks and documentation belong in the
+local commits. Generated HTML, individual manifests/reviews, raw audio, synthetic
+audio and model cache remain ignored and untracked. No synthesis, audio decoding,
+manifest regeneration or push is part of this final review.

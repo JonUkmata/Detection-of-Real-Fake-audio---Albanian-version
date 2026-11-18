@@ -1,2 +1,201 @@
-# Detection-of-Real-Fake-audio---Albanian-version
-As AI-generated voices become increasingly realistic, distinguishing real human speech from synthetic audio is becoming more challenging. This project focuses on developing a Deep Learning model that learns patterns in Albanian speech to classify audio recordings as either real (human) or fake (AI-generated).
+# Albanian AI-Generated Speech Detection
+
+A Bachelor's thesis project developing a system to classify Albanian speech as
+**Human** or **AI-generated** using deep learning. The current work builds an
+auditable dataset workflow; no classifier has been trained yet.
+
+## Current status
+
+Phase 1 — Dataset Collection & Analysis.
+
+- **Completed:** read-only Common Voice 27.0 Albanian metadata audit and notebook
+  exploration, including speaker concentration, supplied-split text overlap,
+  metadata durations and normalized unique-text lengths.
+  The validated collection has **6,374 recordings**, **147 nonempty speaker IDs**,
+  **6,364 exact unique texts** and **6,355 normalized unique texts** (NFC, casefold
+  and whitespace collapse). Speaker IDs are metadata identifiers, not verified identities.
+- **Completed:** human approval of 50 pilot texts, selected with seed 42:
+  15 short (2–6 whitespace units), 20 medium (7–11), 15 long (12–14).
+- **Completed:** MMS-TTS CPU pilot, technical verification and manual listening
+  review of all 50 recordings by the project author.
+- **Completed:** read-only technical audit of the **51 real recordings** linked to the pilot.
+- **Completed:** retrospective notebooks 02–04 covering text selection, the synthetic
+  pilot and the historical real-audio technical audit.
+- **Prepared:** notebook 05 and the local real-audio listening tool. Automated
+  fixture tests passed; actual browser rendering/playback and export/import
+  dialogs have not been tested. The author's real-audio listening and browser
+  progress are unverified; no export was found in the checked local review folder.
+- **Not implemented:** classifier, final thesis dataset splits or application.
+
+See the [exploration notebook](notebooks/01_dataset_exploration.ipynb),
+[reference metadata audit](reports/common_voice_27_sq_metadata_audit.json),
+[pilot milestone report](reports/mms_tts_pilot_milestone.md) and
+[project state](PROJECT_STATE.md) for evidence and limitations.
+
+## Repository structure
+
+```text
+notebooks/          Educational exploration and aggregate plots
+scripts/            Metadata audit, candidate preparation and MMS-TTS runs
+tests/              Synthetic-fixture unit tests; no checkpoint inference
+reports/            Reference audit and milestone documentation
+data/raw/           Local Common Voice release (ignored)
+data/interim/       Local candidates, approvals, audio, reviews and cache (ignored)
+requirements.txt    Selected dependency pins for the used environment
+PROJECT_STATE.md    Milestones, decisions and remaining work
+```
+
+## Environment and setup
+
+The used environment is **Windows AMD64, Python 3.13.7, `.venv313`, CPU**, with
+PyTorch **2.14.1+cpu** and Transformers **4.57.6**. Verification on 2026-11-18
+passed all 46 Python unit tests, the JavaScript fixture test (Node v22.15.0)
+and `pip check`. A clean installation from the current
+requirements has **not** been tested; other platforms and GPU execution have
+not been validated.
+
+For a new checkout, use PowerShell from the repository root. First confirm that
+the selected Python is 3.13.7. Create the environment only when `.venv313` does
+not already exist:
+
+```powershell
+py -3.13 --version
+py -3.13 -m venv .venv313
+.\.venv313\Scripts\python.exe -m pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
+.\.venv313\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv313\Scripts\python.exe -m pip check
+```
+
+The separate PyTorch step selects the CPU build used by this project;
+[requirements.txt](requirements.txt) pins `torch==2.14.1` but does not select a wheel index.
+Only `torch` is needed here, without torchvision or torchaudio.
+These instructions follow the official [Python venv documentation](https://docs.python.org/3.13/library/venv.html),
+[Windows launcher documentation](https://docs.python.org/3.13/using/windows.html#python-launcher-for-windows),
+[PyTorch 2.14.1 CPU instructions](https://pytorch.org/get-started/previous-versions/#v2-14-1)
+and [pip requirements documentation](https://pip.pypa.io/en/stable/user_guide/#requirements-files);
+they are not a claim of a verified clean rebuild.
+
+Use an existing Jupyter-compatible editor/frontend. If the project kernel is
+missing, register the installed ipykernel as described in the
+[official kernel instructions](https://ipython.readthedocs.io/en/stable/install/kernel_install.html):
+
+```powershell
+.\.venv313\Scripts\python.exe -m ipykernel install --user --name albanian-voice-venv313 --display-name "Python (.venv313 - Albanian Voice)"
+```
+
+Select that kernel for the notebook and check its first runtime output. The
+requirements include the kernel components, not a Jupyter Notebook/Lab server.
+
+## Local inputs and commands
+
+Run commands from the repository root. Obtain Common Voice separately and
+extract the Albanian release under `data/raw/common_voice_27_sq/`. The audit
+discovers the directory containing `validated.tsv`; train/dev/test metadata
+must also be present. Candidate preparation and the notebook require inputs
+matching the SHA-256 hashes in the reference audit. They reuse the TSV-specific
+quote policy; generic CSV quote handling miscounts this release's clip manifests.
+
+Tests and the read-only audit:
+
+```powershell
+.\.venv313\Scripts\python.exe -B -m unittest discover -s tests -v
+.\.venv313\Scripts\python.exe -B -m scripts.audit_common_voice data/raw/common_voice_27_sq
+```
+
+The audit prints JSON to stdout; it does not replace the saved reference report.
+
+Prepare candidates **only when the default output files do not already exist**:
+
+```powershell
+.\.venv313\Scripts\python.exe -B -m scripts.prepare_mms_pilot_candidates
+```
+
+This writes 80 candidates/reserves and recording provenance under
+`data/interim/mms_tts_pilot_candidates/`. Moving from `candidates.csv` to
+`selected_texts.csv` requires **human text review and approval**, preserving
+original text, columns and order. The script does not approve or export the
+final 50 automatically. The synthesis scripts expect the local approved
+`data/interim/mms_tts_pilot_candidates/selected_texts.csv`.
+
+The following are the synthesis entry points, **not routine verification commands**:
+
+```powershell
+.\.venv313\Scripts\python.exe -B -m scripts.run_mms_tts_cpu_smoke
+.\.venv313\Scripts\python.exe -B -m scripts.run_mms_tts_pilot_batch
+```
+
+The smoke script reads only `mms-short-001` from the approved CSV and can download
+the pinned model/tokenizer into `data/interim/huggingface_mms_cache/`. Its current
+output directory is `data/interim/mms_tts_cpu_smoke_mms-short-001_run02/`.
+The batch requires all 50 approved rows and the already-populated cache: it uses
+`local_files_only=True` and writes to `data/interim/mms_tts_pilot_batch_001/`.
+Both enforce the project's `.venv313` interpreter.
+
+**Candidate and synthesis scripts refuse to overwrite existing outputs.** The
+pilot outputs already exist in the working project. Preserve them; do not delete
+results to rerun these commands. A new run requires a separately reviewed output
+plan. Batch directory-creation or metadata-write errors can interrupt execution;
+this known I/O limitation remains unresolved.
+
+## Pilot results and limits
+
+Model: [facebook/mms-tts-sqi](https://huggingface.co/facebook/mms-tts-sqi), revision
+`1ff16df5f391884d5ea36627298acb2e68b45be2`. The batch used CPU/float32, inference
+seeds 1234–1283 and unchanged checkpoint synthesis parameters. WAVs are mono
+float32 at 16 kHz, without resampling, trimming or loudness normalization.
+
+- **Technical:** 50/50 successful generations, no failures.
+- **Manual listening:** one evaluator, the project author; 47 ratings of 2,
+  3 ratings of 1, and no 0. Here 2 means clear without relying on text, 1 means
+  partly clear with some words requiring text, and 0 means unintelligible or no speech.
+- **94% is the share rated intelligibility 2, not accuracy or MOS.** Some recordings
+  rated 2 still have local pronunciation issues. The review CSV cannot establish
+  the actual listening/text-reveal order; this is not a multi-listener study.
+
+No audio was regenerated to improve these results. This small pilot uses one
+model/one declared synthetic voice and preserves source-text inaccuracies.
+Its 50 text groups link to 51 real recordings with a completed technical audit;
+real-audio listening and audio/transcript alignment have not been verified.
+Supplied Common Voice splits have speaker imbalance and some
+normalized-text overlap; final leakage-safe evaluation remains to be designed.
+No classifier performance or broader generalization has been measured.
+
+## Existing local real-audio review workflow
+
+[Notebook 05](notebooks/05_real_audio_listening_review.ipynb) documents the prepared
+tool and reads existing JSON exports; it has not been executed in this review.
+The generic [HTML template](scripts/real_audio_listening_review.html) is versioned.
+The generated page, individual manifest and exports remain ignored under
+`data/interim/real_audio_listening_review_001/`. Do not regenerate an existing
+manifest or overwrite progress. A fresh clone does not contain that local page.
+
+From the repository root, serve the existing page only on localhost:
+
+```powershell
+.\.venv313\Scripts\python.exe -B -m http.server 8765 --bind 127.0.0.1 --directory .
+```
+
+Open `http://127.0.0.1:8765/data/interim/real_audio_listening_review_001/index.html`.
+Use the same browser/profile and origin to recover any saved localStorage progress.
+Playback is manual; each of the 51 recordings has a separate answer. Export JSON
+regularly into the local review folder using the unique generated filename; retain
+older exports. Import validates the manifest and recording identities, then asks
+for confirmation before replacing browser progress. Export current progress first.
+Browser storage and exported files do not synchronize automatically. Stop the
+server with **Ctrl+C** in its terminal. Actual browser/playback behavior remains
+for the author to verify; fixture tests do not establish practical playback.
+
+## Sources, licensing and local-only artifacts
+
+- **Dataset:** [Mozilla Common Voice](https://commonvoice.mozilla.org/en/datasets),
+  Albanian release `cv-corpus-27.0-2026-09-11`. The bundled dataset README declares
+  CC0 and an agreement not to determine speakers' identities.
+- **Model:** the [MMS-TTS model card](https://huggingface.co/facebook/mms-tts-sqi#license)
+  declares CC-BY-NC 4.0, including attribution and non-commercial restrictions.
+  Dataset and model terms are distinct; redistribution rights for the selected
+  texts, generated audio and any future combined dataset have not been resolved.
+
+The dataset, real/generated audio, individual candidate/selection/review CSVs,
+local provenance, model cache and raw environment reports are excluded from Git.
+They must be supplied locally to reproduce the pilot; cloning this repository
+does not provide them. Personal thesis notes are kept outside the repository.

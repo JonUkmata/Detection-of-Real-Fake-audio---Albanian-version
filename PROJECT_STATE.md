@@ -1,7 +1,7 @@
 
 # Project State — Albanian Real/Fake Audio Detection
 
-Last Updated: 2026-11-11
+Last Updated: 2026-11-18
 
 ## Project Overview
 
@@ -15,9 +15,14 @@ Phase 1 — Dataset Collection & Analysis
 
 Status: MMS-TTS pilot implementation, technical verification and the author's
 manual listening review are complete: 50 reviewed, 47 ratings of 2 and 3 of 1.
-Phase 1 remains in progress. Real-audio validation remains pending. Review the
-pilot results with the user and mentor before deciding the next scientific
-step. Do not start new experiments automatically.
+Phase 1 remains in progress. The three pilot commits are verified locally and
+in fetched origin/main as of 2026-11-12. The approved read-only technical audit
+of the 51 linked real recordings is complete. Notebook 05 and the real-audio
+listening tool are prepared and committed locally, without a push. Their preparation
+and fixture tests were verified on 2026-11-18; no real-review export was found in
+the checked review folder. Browser progress and the author's real-audio listening
+have not been verified. Human origin remains unverified. No trained classifier
+or final thesis splits exist. Do not start checks or experiments automatically.
 
 ## Completed
 
@@ -224,6 +229,9 @@ Historical implementation/technical closure, before the manual batch review.
 
 ## Authorized Local Commit Preparation — 2026-11-11
 
+Historical authorization and local preparation; the later remote verification
+is recorded separately below and does not establish a push date for this entry.
+
 - Verified the existing `albanian-voice-venv313` kernel.json and launched its
   interpreter: both point to the project's `.venv313`, Python 3.13.7. Restored
   only the notebook kernelspec name/display name; no absolute interpreter path
@@ -237,6 +245,245 @@ Historical implementation/technical closure, before the manual batch review.
   scripts/tests, pins and ignore rule; project documentation. No push or new
   scientific experiment is authorized. Data and local review artifacts remain
   excluded from these commits.
+
+## Git Synchronization — verified 2026-11-12
+
+- The user confirmed that the three pilot commits were pushed. Independently,
+  a successful `git fetch origin` followed by `git merge-base --is-ancestor`
+  confirmed each commit in both local HEAD and the fetched `origin/main`:
+  - `784c8e647537869683fcc8302280af3c1b6b4ccb` — text-length analysis.
+  - `4835a01eddb4d5654f4516032d87ab5a838a8c11` — MMS-TTS CPU pipeline.
+  - `97755d33165b1ec4d9f86e4617e4f8deb519cf59` — pilot/listening documentation.
+- The fetched `origin/main` tip was
+  `97755d33165b1ec4d9f86e4617e4f8deb519cf59`. This verifies remote reachability
+  of the commits at the check, not the exact time or actor of the earlier push.
+  No merge, pull, staging, commit or push was performed during this sync.
+- README already contained local uncommitted documentation work; it was
+  preserved and updated. Historical no-push/pending statements elsewhere refer
+  to their dated milestones. Pilot results and the unresolved batch I/O limitation
+  remain unchanged. This update performs no real-audio checks.
+
+## Real Pilot Audio: Read-only Technical Audit — 2026-11-12
+
+- Implemented `scripts/audit_real_pilot_audio.py` with synthetic-fixture tests
+  in `tests/test_audit_real_pilot_audio.py`. Existing MMS-TTS scripts, requirements,
+  notebook and reference audit were not changed. Pre-existing README/report
+  documentation edits were preserved.
+- The user explicitly approved technical decoding in this step, superseding the
+  earlier planning-only boundary for these checks. No listening or transcript
+  validation was authorized. Original pilot and Git-sync entries remain historical.
+- Verified 50 approved unique normalized-text groups and 51 unique provenance
+  clip paths. Each link was checked against validated sentence/speaker metadata,
+  complete normalized-text group membership and the representative original text.
+  Paths come from existing provenance, not guessed filenames. Texts and speaker
+  identifiers are not included in the technical output or public summaries.
+- Executed the audit once with `.venv313` (Python 3.13.7), soundfile 0.14.0,
+  libsndfile 1.2.2 and NumPy 2.5.4. Decoded in memory as float64 with separate
+  channels, without resampling, downmix, trimming, normalization or audio writing.
+- Result: 51/51 decoding successes; no missing/empty files, no zero-frame signals,
+  no nonfinite samples and no entirely zero channels. All 51 are reported by the
+  decoder as MP3 / MPEG_LAYER_III, mono, 32,000 Hz; 7,906,176 decoded frames total.
+  These are decoder observations, not guesses from the file extension.
+- Decoded duration: total 247.068 seconds; min 2.736, mean 4.844471 (rounded),
+  median 4.680, max 8.748. `clip_durations.tsv` explicitly declares `duration[ms]`;
+  converted to seconds by dividing by 1000. Decoded-minus-metadata duration is
+  exactly zero for all 51 in the stored float comparisons; no tolerance was applied.
+- Across the 51 mono channels, absolute peak ranges from 0.068490 to 1.024661
+  and RMS from 0.010434 to 0.181871 (rounded). The maximum peak is a measurement,
+  not a clipping label. No silence ratio, silence/clipping labels, exclusion
+  thresholds, conversions or automatic exclusions were computed or applied.
+- Saved the detailed standard-JSON report only under ignored local
+  `data/interim/real_pilot_audio_audit_001/audit.json`; SHA-256:
+  `3ed94c83d89cdc3490bb331f1707879c42a7d73eae6efda183c841d73518398f`.
+  It records all measurements, configuration, decoder versions and before/after
+  hashes for 51 audio files and six manifests: selection, provenance, candidate
+  config, reference audit, validated TSV and duration TSV. All hashes match.
+- JSON uses null plus a reason for undefined channel measurements (no frames
+  or nonfinite samples). Empty files, zero frames and all-zero signals have
+  distinct statuses. Decoder errors are recorded per file and do not by
+  themselves establish corruption; unsupported encodings may also fail decoding.
+- Verification: 10 new tests passed; the full existing/new suite passed 39/39.
+  Tests cover linkage/count mismatches, channel-wise measurements, known RMS/peak,
+  empty/zero/nonfinite cases, continued processing after decoder failure and
+  output overwrite protection. Strict JSON validation passed. No real-audio
+  second decoding pass, notebook execution or TTS inference was performed.
+- Compared with the historical synthetic batch (mono float32 WAV, 16 kHz),
+  this real subset has a different decoder-reported format and sample rate.
+  These differences may matter to later evaluation design; no classifier or
+  source-confound effect has been measured and no conversion policy is approved.
+- Technical decoding success does not establish perceptual quality, transcript
+  correctness, absence of silence/clipping, or human origin. No audio was played,
+  transcribed, excluded or split. The next listening/interpretation protocol
+  remains for discussion. The MMS-TTS batch I/O limitation remains unresolved.
+
+## Retrospective Pilot Text Selection Notebook — 2026-11-12
+
+- Created `notebooks/02_pilot_text_selection.ipynb` to connect metadata exploration
+  with the existing pilot selection. Its creation date is not the original
+  selection date; the local text-approval record is dated 2026-11-05.
+- Executed all eight code cells top to bottom in clean `albanian-voice-venv313`
+  kernels from both repository root and `notebooks/`, using jupyter-client,
+  Python 3.13.7 and Matplotlib 3.10.7. No candidate-generation function was called.
+- Assertions verified 80 candidates (25/30/25), 50 approved (15/20/15), 30 pending
+  reserves, exact selected/approved field and order equality, unchanged original
+  fields against the pre-approval backup, configured seed 42 and category bounds.
+  The 50 unique selected normalized texts link to 51 unique recordings
+  (16 short, 20 medium, 15 long). No individual texts or identifiers are displayed.
+- Checked ten input/evidence hashes before/after; all match. Historical hashes
+  are checked against their respective pre-/post-approval files, not against each
+  other. The notebook does not rerun random sampling or independently authenticate
+  human approval. All inputs must remain available locally.
+- nbformat schema and saved-output checks pass: aggregate tables, one Matplotlib
+  plot, no cell errors, audio, recording filenames, speaker IDs or personal paths.
+  Existing notebook 01, scripts/tests, requirements and experiment artifacts
+  were preserved. No notebook 03-05, new tests, model inference or audio audit
+  was created/run; README only received the stale real-audio status correction.
+
+## Retrospective MMS-TTS Pilot Notebook — 2026-11-12
+
+- Created `notebooks/03_mms_tts_pilot.ipynb` after the original generation and
+  listening work. It connects notebook 02 to model/configuration, smoke/tokenizer
+  diagnostics, batch generation, recorded technical verification and author ratings.
+- Executed all nine code cells in clean `albanian-voice-venv313` kernels from
+  both repository root and `notebooks/`, using jupyter-client, Python 3.13.7
+  and Matplotlib 3.10.7. No synthesis pipeline was imported or executed; no WAV
+  was read, decoded or rehashed and no real-audio audit was rerun.
+- Verified 50 selected IDs/order against results/review, the seed mapping
+  1234-1283, per-recording metadata/diagnostics, samples/rates/durations and
+  agreement with summary/verification. CSV aggregates reproduce the recorded
+  50 successes, 0 failures, 218.384 audio seconds, 118.186245 model-forward
+  seconds (rounded) and zero recorded samples with abs(x) >= 1.
+- Current review CSV confirms 50 reviewed, ratings 47/3/0 for scores 2/1/0.
+  Its recalculated hash matches the historical report reference. Generation-time
+  pending fields remain historical; the notebook reports any later review-hash
+  difference without replacing the reference. The 94% is not accuracy/MOS/WER.
+- Smoke artifacts confirm unchanged recorded input IDs and corrected tokenizer
+  text decoding. The equal WAV hashes are compared as stored values only;
+  tokenizer decoding is not an audio/transcript check. Original script hash is
+  checked against its preserved snapshot rather than the corrected script.
+- All 117 manifest/metadata/code hashes match before/after reading. nbformat,
+  output/privacy checks and `git diff --check` pass. Saved outputs contain
+  aggregate tables and two Matplotlib plots, without individual texts, listening
+  notes, speaker IDs, audio filenames, personal paths or embedded audio.
+- Existing notebooks 01/02, scripts/tests, requirements and experiment artifacts
+  remain unchanged. No notebooks 04/05 or personal-note copies were created.
+  One model/voice, one evaluator, uncorrected text, untested clean rebuilding,
+  no classifier/final splits and the unresolved batch I/O limitation remain.
+
+## Retrospective Real-audio Technical Review Notebook — 2026-11-12
+
+- Created `notebooks/04_real_audio_technical_review.ipynb`, reading the existing
+  real-audio audit and selection/provenance plus synthetic batch metadata/results.
+  This is retrospective documentation, not another decoding or audio-hash pass.
+- Executed all eight code cells in clean `albanian-voice-venv313` kernels from
+  repository root and `notebooks/`, using jupyter-client, Python 3.13.7 and
+  Matplotlib 3.10.7. The notebook does not import the audio audit or TTS pipeline.
+- Assertions recalculate group/path/status counts and check 50 selected groups,
+  51 unique provenance-linked recordings, 51 historical decoding successes,
+  MP3/MPEG_LAYER_III, mono/32 kHz, 7,906,176 frames and 247.068 seconds.
+  All 51 recorded decoded-minus-metadata differences are exactly zero; there
+  are no recorded empty/zero-frame/all-zero/nonfinite signals. Peak range is
+  0.068490028-1.024661183 and RMS range 0.010433821-0.181871475 (rounded).
+  Peak above 1 is reported without a clipping label or inferred cause.
+- Summary status/count fields match individual rows; duration/peak/RMS aggregate
+  fields do not exist in the original summary and are calculated from rows now.
+  Float consistency uses rel_tol=1e-9/abs_tol=1e-6 for rounding, not quality thresholds.
+- Synthetic metadata/results reproduce 50 mono WAV/FLOAT recordings at 16 kHz,
+  218.384 seconds, covering the same 50 text groups. These are not 51 paired
+  observations; duration totals and shared-bin histograms are unpaired summaries.
+  Source/codec/channel/sample-rate differences are potential shortcuts, with no
+  measured classifier effect. Common-format conversion would not guarantee
+  removal of source traces; no conversion or exclusion policy is introduced.
+- Checked all 63 non-audio input hashes before/after, including the audit report,
+  six historical manifests and 50 synthetic metadata files; all are unchanged.
+  Historical before/after audio snapshots match within the saved report only.
+  No audio was opened, decoded, rehashed, transformed, played or generated.
+- nbformat, relative links, saved-output/privacy checks and git diff --check pass.
+  Outputs contain aggregate tables and two figures; the peak/RMS figure has two
+  panels. An initial histogram endpoint rounding failure was corrected by using
+  the exact minimum/maximum edges, then both full clean executions passed.
+- Real-audio listening, audio/transcript alignment and human-origin verification
+  remain unperformed. No thresholds, automatic labels/exclusions, preprocessing,
+  classifier, final splits or notebook 05 were created. The batch I/O limitation
+  remains unresolved. Existing local changes are preserved; personal notes are
+  not updated and no staging, commit or push is performed.
+
+## Existing Real-audio Listening Preparation — verified 2026-11-18
+
+- Inspected the existing `scripts/prepare_real_audio_listening_review.py`,
+  `scripts/real_audio_listening_review.html`, their Python/JavaScript tests,
+  `notebooks/05_real_audio_listening_review.ipynb`, and the ignored local
+  `data/interim/real_audio_listening_review_001/manifest.json` and `index.html`.
+  Nothing was recreated and the manifest was not regenerated.
+- At this preparation check, notebook 05, the preparation script, HTML template
+  and both test files were untracked. The other new work (notebooks 02–04 and the
+  real-audio audit code/tests) was also untracked; documentation edits were
+  unstaged. The later local commits are recorded below. The successful return-check fetch on
+  2026-11-18 found HEAD and origin/main at `97755d33165b1ec4d9f86e4617e4f8deb519cf59`,
+  ahead/behind 0/0.
+- The existing manifest validates: 51 unique recording IDs/paths and 50 text
+  groups, in selected/provenance order. Every original audio path exists; each
+  transcript matches its recording's `validated.tsv` sentence and each stable
+  ID matches candidate ID plus clip path. This checks metadata linkage and file
+  existence, not audible transcript alignment or audio-content integrity.
+- Recalculated non-audio source hashes match the stored manifest references.
+  The existing index equals the current template populated with that same
+  manifest and digest. No audio was opened, decoded, rehashed or played.
+- Code inspection confirms separate per-recording answers (`matches`, `differs`,
+  `uncertain`), required notes for differences/uncertainty, navigation/progress,
+  correction, localStorage persistence and JSON export/import. Import validates
+  manifest hash, IDs/order and response fields before asking for confirmation
+  to replace browser progress. No community votes are present in manifest rows;
+  fresh rows have blank answers. Navigation/playback do not set a rating, and
+  playback errors are recorded separately without creating an audio assessment.
+- The existing JavaScript test passed with Node v22.15.0 using artificial DOM,
+  manifests and isolated in-memory storage: navigation, note validation,
+  correction, reload, playback-error separation, unique export, import roundtrip,
+  cancellation/mismatch rejection and manifest-hash blocking. All seven focused
+  Python fixture tests passed under `.venv313`. These are automated tests, not
+  a real browser or playback check; the author's browser/storage was not accessed.
+- No `real-audio-review-*.json` export was found in
+  `data/interim/real_audio_listening_review_001/`. This does not establish that
+  listening has not occurred: browser progress, downloads elsewhere and the
+  author's listening remain unverified. Notebook 05 has no saved cell outputs
+  and was inspected without execution.
+- No blocking problem was found in static/artifact checks or fixture tests.
+  Actual browser rendering, original-audio playback, real localStorage behavior
+  and download/import dialogs remain for the author to check. Use the same
+  browser/profile and `http://127.0.0.1:8765` to recover any existing progress;
+  export it before any import. Keep timestamped exports in the ignored review
+  folder without overwriting older files. Only this project-state document was
+  edited during this verification; no staging, commit or push was performed.
+
+## Final Review and Local Commits — 2026-11-18
+
+- Reviewed the complete new source/tests/notebooks and documentation diffs before
+  staging explicit paths. The audit and listening-tool code match the versions
+  already verified in this session: 46/46 Python tests at the return check,
+  followed by the passing JavaScript fixture test and seven focused Python tests.
+  No code changed and no tests were repeated merely for committing.
+- nbformat validation passed for notebooks 02–05 without execution. Saved text
+  outputs and all five saved plots were reviewed: aggregate data only, without
+  individual source texts, actual speaker IDs, listening notes or embedded audio.
+  Notebook 05 has no saved outputs and its execution remains unverified.
+- Source/output privacy checks found no credentials, personal absolute paths or
+  private thesis-note contents in the commit scope. The HTML source is the generic
+  template with placeholders; the generated page and manifest remain ignored.
+  New-file and tracked diff whitespace checks passed before staging; staged
+  whitespace checks also passed for each source/notebook commit.
+- Created local commits, in dependency order:
+  - `9d14968` — read-only real pilot audio audit and fixture tests.
+  - `e409a47` — retrospective notebooks 02–04.
+  - `442df5b` — listening preparation script, generic HTML template, Python/JS
+    fixture tests and notebook 05.
+  This status and the README/milestone workflow updates accompany them in the
+  documentation commit. No push is authorized or performed.
+- Data, audio, generated review HTML, individual manifests/exports and model
+  cache remain outside Git; local commits do not back up these artifacts.
+  No TTS, audio audit, decoding, notebook execution or manifest regeneration was
+  performed. Browser/playback and real export/import dialogs remain untested;
+  the author's listening/progress remain unverified, with no export found in
+  the checked review folder at the preparation check.
 
 ## Verified Metadata Findings
 
@@ -288,23 +535,35 @@ snapshot (`cv-corpus-27.0-2026-09-11`), discovered beneath
 
 ## Current Task
 
-Listening is complete. The user authorized the three reviewed local commits.
-After local commit verification, wait for discussion with the user and mentor.
-Do not push or start experiments.
+The existing local listening tool and notebook 05 have passed preparation checks
+and fixture tests. Hand off to the author for actual browser/playback verification
+and manual audio/text review, preserving any existing browser progress. Do not
+recreate the tool or regenerate its manifest. No real-review export was found in
+the checked folder; browser progress and listening completion remain unverified.
+No exclusion thresholds, conversions, automatic exclusions or final dataset
+have been approved. Do not play audio, run ASR, validate transcripts, transform
+files or start inference automatically.
 
 ## Return Point
 
-Përdoruesi e ka përfunduar dëgjimin e 50 audios dhe listening_review.csv.
-Pas shqyrtimit të rezultateve, ndryshimeve dhe përditësimit të shënimeve,
-diskutohet hapi tjetër me mentorin. Mos nis automatikisht eksperimente të reja.
+Notebooks 01–04 dhe auditimi teknik janë përfunduar lokalisht. Notebook-u 05 dhe
+mjeti i dëgjimit janë përgatitur dhe ruajtur në commits lokale, pa push;
+përgatitja dhe testet me fixtures
+u verifikuan më 2026-11-18. Hapi i ardhshëm është kontrolli real i browser-it dhe
+playback-ut nga autori, pastaj vazhdimi i shqyrtimit manual duke ruajtur progresin.
+Nuk u gjet eksport në folder-in e kontrolluar; progresi në browser dhe dëgjimi i
+autorit nuk janë verifikuar. Mos nis automatikisht dëgjim ose eksperimente.
 
 ## Next Steps
 
-1. Review the completed listening results and proposed commit files with the mentor.
-2. Update personal thesis notes outside the repository; discuss the next scientific step.
-3. Decide the real/synthetic collection strategy and evaluation protocol.
-4. Design speaker-independent evaluation with normalized-text grouping before
-   generating speech or creating thesis-specific splits.
+1. The author starts the existing page on localhost and checks rendering/playback
+   in the same browser/profile/origin used previously; preserve existing progress.
+2. Continue manual per-recording audio/text review and export uniquely named JSON
+   snapshots into the ignored review folder. Import replaces browser progress
+   only after validation and confirmation; export current progress first.
+3. Review an actual export when available. Keep source-format interpretation,
+   human-origin verification, exclusions, conversions and final splits separate;
+   this preparation check approves none of those scientific decisions.
 
 ## Open Questions
 
