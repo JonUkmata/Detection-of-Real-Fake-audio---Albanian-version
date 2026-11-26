@@ -1,7 +1,7 @@
 
 # Project State — Albanian Real/Fake Audio Detection
 
-Last Updated: 2026-11-18
+Last Updated: 2026-11-26
 
 ## Project Overview
 
@@ -24,6 +24,16 @@ clean .venv313 kernel on 2026-11-18, reading a pinned export without audio acces
 The exact listening date/order and current browser storage are not independently
 verified. Human origin remains unverified. No trained classifier or final thesis
 splits exist. Do not start checks or experiments automatically.
+
+Historical handoff (2026-11-18): “03 – Azure TTS Pilot”, considering Azure Speech as a
+second generator. Voice availability, access, cost/quota and output terms remain
+to be checked before implementation; no Azure generation or spending is authorized
+by this documentation handoff.
+
+The local CosyVoice3 Albanian pilot is complete: 50 technically verified WAVs
+and 50/50 author ratings of 2/2. Phase 1 remains in progress. The next discussion
+is “03 – Zani: Model Verification & TTS Pilot”. See the pilot closure and return
+point below.
 
 ## Completed
 
@@ -532,6 +542,101 @@ is recorded separately below and does not establish a push date for this entry.
   require discussion. Pilot-text isolation and final splits are not implemented.
   This documentation update is uncommitted; no staging, commit or push is performed.
 
+## Handoff: 03 – Azure TTS Pilot — 2026-11-18
+
+### Completed baseline carried forward
+
+This handoff summarizes the existing documented evidence; it does not rerun or
+independently reverify experiments, audio or human assessments.
+
+- MMS-TTS: 50/50 technical generations succeeded.
+- Synthetic listening: one evaluator (the author), 47 ratings of 2, 3 ratings of
+  1 and none of 0. These are subjective pilot ratings, not accuracy, MOS or WER.
+- Real-audio technical audit: 51/51 successful decodings according to the stored
+  historical report, not a new decoding pass.
+- Real-audio manual review: 51 reviewed/matches according to the pinned author
+  export recorded in the preceding section. It assesses subjective audio/text
+  correspondence with text available; it does not prove human origin or absence
+  of noise, clipping or other problems. Listening date/order and current browser
+  storage are not independently established; zero recorded playback errors does
+  not prove full interface testing.
+- Notebooks 01–05 and the existing README/milestone documentation provide the
+  chronological record. Notebooks 02–04 are retrospective; notebook 05 reads the
+  pinned export. Their recorded executions are not repeated in this handoff.
+- The four personal thesis notes remain outside the repository. Their organization
+  and separate document backups were reported completed in the preceding task.
+  They were not read or verified in this step. This is not a claim of backup for
+  dataset, audio or cache.
+
+The preceding return point was:
+“Piloti sintetik dhe shqyrtimi teknik/manual i 51 regjistrimeve reale janë dokumentuar.
+Hapi tjetër është diskutimi i strategjisë së zgjerimit të të dhënave dhe i protokollit
+të splits pa leakage, përpara gjenerimit të ri ose trajnimit.”
+The author now selects Azure Speech as the next generator to investigate within
+that discussion; the expansion/split principles remain in force.
+
+### Approved next step — planning, not completed verification
+
+In the new conversation “03 – Azure TTS Pilot”, investigate Azure Speech as the
+second generator, with candidate voices `sq-AL-AnilaNeural` and
+`sq-AL-IlirNeural`. These are candidates to verify, not a claim of current service,
+region or endpoint availability.
+
+Before implementation:
+
+1. Verify current Albanian voice support and availability for the intended
+   region/endpoint.
+2. Review access/account requirements, pricing/quota and terms for using the
+   generated outputs.
+3. Discuss a small pilot, its configuration and reproducibility/provenance record
+   before deciding implementation or execution.
+
+No service search, package installation, Azure generation, experiment or spending
+authorization is part of this handoff. Do not infer permission to incur costs.
+
+### Social-media videos — author collection and required follow-up
+
+The author plans to collect, during free time:
+
+- the original link and profile;
+- observation date and views/likes as observed at that time;
+- the reason for suspecting AI-generated audio;
+- any declared generator and the evidence supporting that attribution.
+
+Labels remain unconfirmed where evidence is missing. Voice resemblance or
+AI-generated visuals do not identify the audio generator. These are planned
+observations, not an already verified dataset or generator inventory.
+
+**Mandatory return point:** after the Azure pilot is completed and reviewed,
+ask the author about the videos and information collected before choosing the
+next generator. Do not skip this question or assume that no videos were collected.
+
+### Continuing principles
+
+- Phase 1 remains in progress; no final dataset/splits or trained classifier exist.
+- Pilot texts are planned outside the final test, but isolation is not implemented.
+- Discuss normalized-text grouping and speaker independence before mass generation.
+- Source/channel bias remains open; matching text does not remove it. The MMS
+  batch I/O limitation (directory creation/metadata writing outside the individual
+  error handler) also remains unresolved.
+- Follow Learn → Plan → Implement → Verify → Document → Commit in small steps;
+  discuss scientific decisions before implementing or scaling them.
+
+### Local Git checkpoint for this handoff
+
+- Verified local HEAD: `5e8aa33828c0af309c1a3e9ae4d330c2e0d6a515` —
+  `docs: record completed real pilot audio manual review`.
+  This later commit supersedes the preceding review-documentation entry's
+  historical “uncommitted” status; it does not change the recorded results.
+- Branch/upstream: `main` / `origin/main`. The working tree and index were clean
+  before this handoff edit; only `PROJECT_STATE.md` is changed by this task.
+- The stored local `origin/main` is
+  `97755d33165b1ec4d9f86e4617e4f8deb519cf59`; local main is ahead 5 / behind 0
+  relative to that ref. No fetch or fresh remote check was performed in this
+  step; current server state and a push are not inferred.
+- This handoff edit remains unstaged/uncommitted. No staging, commit or push is
+  performed in this task.
+
 ## Verified Metadata Findings
 
 These observations apply to the current local Common Voice 27.0 Albanian
@@ -580,31 +685,134 @@ snapshot (`cv-corpus-27.0-2026-09-11`), discovered beneath
 
 
 
+## Historical CosyVoice3 planning snapshot
+
+This section records the plan before the local pilot was run.
+
+### Current Task
+
+Plan the CosyVoice3 Albanian pilot. Azure Speech is paused because of access
+constraints, and the Azure pilot did not take place. The author's preliminary
+listening indicated good intelligibility, with observations about the rhythm of
+“Ai” and the intonation of “guri”.
+
+The plan reuses the 50 existing MMS-TTS pilot texts, with 25 assigned to Female
+and 25 to Male. Assignment by `text_id` is the next planning step. Preserve
+existing pilot evidence and personal notes. No exclusion thresholds, conversions,
+automatic exclusions or final dataset have been approved. Do not play audio,
+run ASR, validate transcripts, transform files or start inference automatically.
+
+### Return Point
+
+Vazhdo me planifikimin e pilotit CosyVoice3 Albanian duke caktuar zërin Female
+ose Male për secilin `text_id` të 50 teksteve ekzistuese të pilotit MMS-TTS,
+me nga 25 për secilin zë.
+
+Autori konfirmoi se ende nuk ka mbledhur video. Nëse piloti Azure rifillon,
+pyete autorin për videot dhe të dhënat e mbledhura pas përfundimit dhe
+shqyrtimit të atij piloti, përpara zgjedhjes së gjeneratorit pasues.
+
+### Next Steps
+
+1. Assign Female or Male by `text_id` for the 50 existing MMS-TTS pilot texts.
+   Verify that each text is assigned once and that the allocation is 25/25.
+2. Agree on the CosyVoice3 pilot configuration, provenance record and review
+   protocol before execution. Carry the preliminary observations about “Ai”
+   and “guri” into the listening review.
+3. If Azure Speech access is resolved and the pilot resumes, revisit the
+   prerequisites in the Azure handoff. After that pilot is completed and
+   reviewed, ask the author about the videos and any evidence collected.
+4. Discuss speaker/text grouping, pilot-text isolation and source/channel bias
+   before mass generation or training. No final splits or classifier exist.
+
+## CosyVoice3 Albanian pilot closure — 2026-11-26
+
+### Method and provenance
+
+- Reused the same 50 approved MMS-TTS texts so the two listening summaries
+  can be compared by ID without changing the text set. Original wording and
+  punctuation were preserved. The manifest assigns 25 samples to the built-in
+  Female voice and 25 to Male.
+- The earlier Hugging Face Space trial yielded 11 verified WAVs. Its
+  `batch_log.jsonl` contains 15 submission events, 11 verification events
+  and four error events, including ZeroGPU quota/rate-limit errors. The 11
+  WAV hashes match the log. This preliminary evidence stays separate from
+  the local batch. Azure Speech remained paused because of access constraints
+  and produced no pilot outputs.
+- Local Windows inference used the isolated `local_cpu_smoke/.venv` with
+  Python 3.13.7, PyTorch 2.8.0+cpu, Transformers 4.57.6 and four PyTorch
+  threads. It reused the Space's inference code and built-in voices, with
+  Gradio and ZeroGPU omitted. The Albanian LLM checkpoint was expanded
+  losslessly from BF16 to a cached float32 checkpoint for local loading.
+- Pinned revisions:
+  - Space `nardi/cosyvoice3-albanian-tts` — `8b9d1cd45f27758329209ad7fdc2593dd5ac7f44`
+  - LLM `nardi/cosyvoice3-albanian-llm` — `e1c39acf75f86696c4ce936ec939dc360819dcc3`
+  - Acoustics `FunAudioLLM/Fun-CosyVoice3-0.5B-2512` — `29e01c4e8d000f4bcd70751be16fa94bf3d85a18`
+- CPU float32, speed 1.0, temperature 0.8, top-p 0.8, top-k 25 and
+  seed 1986 per sample. The local batch runner verified existing results
+  before reuse and saved per-sample status, timing and SHA-256 in manifest
+  order. The three reused WAVs are `mms-short-012`, `mms-medium-001` and
+  `mms-long-001` from the two local trials.
+
+### Verified results and interpretation
+
+- `data/interim/cosyvoice3_albanian_pilot/local_cpu_batch_001/` contains
+  50 WAVs for 50 unique IDs, split 25 Female / 25 Male, with 47 new
+  generations and three byte-identical local reuses. The closure matched
+  report, manifest, source texts and both listening CSVs by ID and order.
+  All 50 WAVs decoded as mono float32 at 24 kHz, with finite nonzero signal
+  and matching duration and SHA-256. Total batch wall time was 53 min 20.52 s,
+  including 53 min 00.49 s spent on the 47 new generations and one model load
+  of 7.09 s. The recorded timings are from the batch run.
+- The author rated 50/50 CosyVoice3 samples 2/2. The MMS-TTS listening CSV
+  records 47/50 rated 2/2 and three rated 1/2. Both reviews used the 0–2
+  intelligibility rubric and the same 50 source texts. CosyVoice3 displayed
+  text, while the MMS-TTS interface initially hid it. The exact listening
+  sequence and text use are unverified. Treat the results as one listener's
+  descriptive pilot ratings. Detector performance remains unmeasured.
+- The CosyVoice3 CSV and page record agree, including both original notes:
+  - `mms-medium-011`: “me duket qe ne pergjethsi keta gjenratoret nuk rrespektoj fort shenjat e pikesimit”
+  - `mms-long-010`: “pleqt e tha si 'plekt'”
+  The punctuation comment is a qualitative impression, without a count of
+  punctuation errors. The pronunciation note records one perceived instance.
+- The two TTS pilots also differ in their voice setups and sample rates
+  (MMS-TTS 16 kHz, CosyVoice3 24 kHz). Source/channel bias, output and
+  redistribution rights, speaker/text grouping, and final-test isolation
+  remain open. No final dataset, splits or trained detector exist.
+- The localhost review tool verifies the input identities and WAV hashes,
+  records ratings and notes in a separate JSON file and exports the local
+  review CSV. The batch, its reports, the review files, model assets, isolated
+  environment and preliminary HF artifacts are under ignored `data/interim/`.
+  See [README](README.md#local-cosyvoice3-albanian-listening-review) for the
+  review command.
+
+For the thesis, use the text matching, sampling and review protocol in
+Methodology, the pinned CPU pipeline and validation in Implementation, the
+descriptive counts in Results, and the review and dataset constraints in
+Discussion and Limitations.
+
 ## Current Task
 
-Review the documented synthetic pilot and technical/manual real-audio findings
-with the author and mentor. Notebook 05 summarizes the pinned, validated author
-export; browser storage and a full practical interface test remain unverified.
-Discuss dataset expansion and leakage-safe split design before new generation
-or training. Do not recreate the tool, regenerate its manifest or alter reviews.
-No exclusion thresholds, conversions, automatic exclusions or final dataset
-have been approved. Do not play audio, run ASR, validate transcripts, transform
-files or start inference automatically.
+The local CosyVoice3 Albanian pilot and the author's listening review are
+complete. Phase 1 remains open. TikTok videos are candidates for exploratory
+testing, with provenance and audio labels to be verified. Keep them outside
+the labeled evaluation dataset while that evidence is missing.
 
 ## Return Point
 
-Piloti sintetik dhe shqyrtimi teknik/manual i 51 regjistrimeve reale janë dokumentuar.
-Hapi tjetër është diskutimi i strategjisë së zgjerimit të të dhënave dhe i protokollit
-të splits pa leakage, përpara gjenerimit të ri ose trajnimit.
+Open “03 – Zani: Model Verification & TTS Pilot”. Zani is a candidate for
+a mini-pilot. Its underlying model and model origin are unverified. Establish
+the available evidence for the provider, model, version, access and terms
+before deciding whether to run a mini-pilot.
 
 ## Next Steps
 
-1. Discuss expansion of real/synthetic sources, voices and generators, with
-   provenance, permissions and source/channel-bias controls before implementation.
-2. Agree a speaker/text-group-aware evaluation protocol and pilot-text isolation
-   policy before new generation or training. No final splits exist yet.
-3. Review these documentation changes. Preserve the pinned local evidence;
-   no additional experiments, preprocessing or commits are started automatically.
+1. Verify Zani's provenance and practical access. Agree on the mini-pilot scope
+   before implementation or generation.
+2. Record TikTok candidate provenance and the evidence for audio attribution.
+   Treat uncertain labels as exploratory.
+3. Agree on speaker/text grouping and final-test isolation before dataset
+   expansion or training. Azure Speech remains paused pending access.
 
 ## Open Questions
 

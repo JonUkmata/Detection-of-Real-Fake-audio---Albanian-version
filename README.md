@@ -201,6 +201,30 @@ Phase 1 remains in progress. Next discuss data expansion and a leakage-safe
 speaker/text-aware split protocol before new synthesis or training. No final
 dataset, implemented pilot-text isolation or final splits are claimed.
 
+## Local CosyVoice3 Albanian listening review
+
+The completed Windows CPU pilot has 50 verified, mono float32 WAVs at 24 kHz
+(25 Female, 25 Male). The local run generated 47 and reused three verified
+samples from the local trials. The author's listening review rated 50/50
+as 2/2, compared with 47/50 for MMS-TTS on the same 50 texts. These are
+single-listener intelligibility ratings. See [project state](PROJECT_STATE.md#cosyvoice3-albanian-pilot-closure--2026-11-26)
+for provenance, timings and limits.
+
+From the repository root, serve the existing local results with Python:
+
+```powershell
+python -B .\scripts\cosyvoice3_listening_review.py --port 8766
+```
+
+Open `http://127.0.0.1:8766/`. The tool expects the local batch report and
+WAVs under `data/interim/cosyvoice3_albanian_pilot/local_cpu_batch_001/`, its
+sibling `voice_assignment.csv` and the approved `selected_texts.csv`. It
+checks IDs, text, voices and WAV hashes at startup. Ratings save to
+`cosyvoice3_albanian_local_cpu_batch_001_review.json`. CSV export uses the
+same basename and the columns `text_id,rating,notes`. Both review files are
+local and Git-ignored. The server serves existing artifacts and can be
+stopped with **Ctrl+C**.
+
 ## Sources, licensing and local-only artifacts
 
 - **Dataset:** [Mozilla Common Voice](https://commonvoice.mozilla.org/en/datasets),
