@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="sq">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shqyrtimi i pilotit CosyVoice3 Albanian</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #19243a;
+      --muted: #495770;
+      --accent: #3345b8;
+      --line: #d5ddec;
+      font: 100%/1.48 system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: #eef2f9; }
+    header { background: #192747; color: #fff; }
+    .wrap { width: min(54rem, calc(100% - 2rem)); margin: auto; }
+    .top { padding: 1.5rem 0 1.3rem; }
+    .heading, .progress-label, .sample-heading, .transport, .navigation {
+      display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap;
+    }
+    h1 { margin: 0; font-size: clamp(1.45rem, 4vw, 1.95rem); line-height: 1.2; }
+    h2, h3, p { margin: 0; }
+    h2 { font: 600 .95rem ui-monospace, monospace; }
+    h3 { margin-bottom: .55rem; font-size: 1rem; }
+    .progress-label { margin: .95rem 0 .35rem; color: #e3e9fb; font-size: .9rem; }
+    progress { display: block; width: 100%; height: .55rem; appearance: none; border: 0; }
+    progress::-webkit-progress-bar { background: #3a4b70; border-radius: 1rem; }
+    progress::-webkit-progress-value { background: #aebdff; border-radius: 1rem; }
+    progress::-moz-progress-bar { background: #aebdff; border-radius: 1rem; }
+    main.wrap { margin-block: 1.3rem 2rem; }
+    article {
+      padding: clamp(1rem, 3.5vw, 1.7rem); background: white; border-radius: 1rem;
+      border: 1px solid var(--line); box-shadow: 0 6px 24px #24375b0b;
+    }
+    .sample-heading, .shortcut, .status { color: var(--muted); font-size: .9rem; }
+    .original {
+      font-size: clamp(1.22rem, 3.8vw, 1.65rem); font-weight: 600; line-height: 1.38;
+      margin: .9rem 0 1.1rem; padding-left: .8rem; border-left: 3px solid var(--accent);
+      white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+    audio { display: block; width: 100%; }
+    .transport { margin-top: .55rem; justify-content: start; }
+    .autoplay { margin-left: auto; display: inline-flex; gap: .4rem; align-items: center; }
+    input[type=checkbox] { accent-color: var(--accent); width: 1rem; height: 1rem; }
+    button, textarea, .export { font: inherit; }
+    button, .export {
+      border: 1px solid var(--line); background: #f7f9fe; color: var(--ink);
+      padding: .52rem .75rem; border-radius: .55rem; cursor: pointer;
+    }
+    button:hover:not(:disabled), .export:hover { background: #e8edff; }
+    button:disabled { color: var(--muted); opacity: .55; cursor: default; }
+    .export { color: #243368; text-decoration: none; font-weight: 600; }
+    :focus-visible { outline: 3px solid #586de0; outline-offset: 2px; }
+    .ratings { margin: 1.1rem 0 .95rem; }
+    .rating-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .55rem; }
+    .rating {
+      display: flex; align-items: flex-start; gap: .55rem; text-align: left;
+      line-height: 1.33; font-size: .93rem; padding: .65rem;
+    }
+    .rating[aria-pressed=true] { background: #e8edff; border-color: var(--accent); }
+    kbd {
+      display: inline-block; font: 600 .88rem ui-monospace, monospace; background: #e6ebfa;
+      border: 1px solid #cdd6ee; padding: .15rem .38rem; border-radius: .3rem; color: #293c84;
+    }
+    label[for=notes] { display: block; font-weight: 600; margin: .25rem 0; }
+    textarea {
+      display: block; width: 100%; min-height: 4rem; resize: vertical; padding: .55rem .65rem;
+      border: 1px solid var(--line); border-radius: .5rem; background: #fbfcff; color: var(--ink);
+    }
+    .navigation { border-top: 1px solid var(--line); margin-top: .9rem; padding-top: .8rem; }
+    .status { min-height: 1.35em; }
+    .status[data-error] { color: #9e2032; }
+    .shortcut { margin-top: .55rem; }
+    @media (max-width: 530px) {
+      .rating-grid { grid-template-columns: 1fr; }
+      .autoplay { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap top">
+      <div class="heading">
+        <h1>Shqyrtimi i pilotit CosyVoice3 Albanian</h1>
+        <a class="export" href="/export.csv" id="export">Eksporto CSV</a>
+      </div>
+      <div class="progress-label">
+        <span id="progress-text">Po ngarkohen mostrat…</span>
+        <span id="remaining"></span>
+      </div>
+      <progress id="progress" max="50" value="0" aria-label="Mostra të vlerësuara"></progress>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <article id="sample" aria-labelledby="sample-id" hidden>
+      <div class="sample-heading">
+        <h2 id="sample-id" aria-live="polite"></h2>
+        <span id="position"></span>
+      </div>
+      <p class="original" id="original"></p>
+      <audio id="player" controls preload="metadata"></audio>
+      <div class="transport">
+        <button type="button" id="play">Luaj</button>
+        <button type="button" id="restart">Nga fillimi</button>
+        <label class="autoplay"><input type="checkbox" id="autoplay"> Auto-play</label>
+      </div>
+      <section class="ratings" aria-labelledby="rating-title">
+        <h3 id="rating-title">Kuptueshmëria</h3>
+        <div class="rating-grid">
+          <button type="button" class="rating" data-value="0" aria-pressed="false"><kbd>0</kbd> E pakuptueshme ose mungon të folurit.</button>
+          <button type="button" class="rating" data-value="1" aria-pressed="false"><kbd>1</kbd> Pjesërisht e qartë, disa fjalë kërkojnë tekstin.</button>
+          <button type="button" class="rating" data-value="2" aria-pressed="false"><kbd>2</kbd> E qartë, kuptohet pa u mbështetur te teksti.</button>
+        </div>
+      </section>
+      <label for="notes">Shënime <span class="shortcut">(opsionale)</span></label>
+      <textarea id="notes" rows="2" placeholder="Shqiptimi, fjalët e munguara ose natyrshmëria"></textarea>
+      <nav class="navigation" aria-label="Lëviz mes mostrave">
+        <button type="button" id="previous">Mostra e mëparshme</button>
+        <button type="button" id="next">Mostra pasuese</button>
+      </nav>
+      <p class="shortcut"><kbd>Space</kbd> luaj/ndal · <kbd>R</kbd> nga fillimi · <kbd>←</kbd> <kbd>→</kbd> lëviz mes mostrave</p>
+    </article>
+    <p class="status" role="status" id="save-status"></p>
+  </main>
+
+  <script>
+    "use strict";
+    const byId = id => document.getElementById(id);
+    const player = byId("player");
+    const notes = byId("notes");
+    const status = byId("save-status");
+    const autoPlay = byId("autoplay");
+    const ratingButtons = [...document.querySelectorAll(".rating")];
+    const preferenceKey = "cosyvoice3_albanian_local_cpu_batch_001_autoplay";
+    let draftKey;
+    let draft = {};
+    let rows = [];
+    let index = 0;
+    let interacted = false;
+    let ratingBusy = false;
+    let writes = Promise.resolve();
+    let pending = 0;
+
+    function showStatus(message, error = false) {
+      status.textContent = message;
+      status.toggleAttribute("data-error", error);
+    }
+
+    function updateProgress() {
+      const rated = rows.filter(row => row.rating !== null).length;
+      byId("progress").value = rated;
+      byId("progress-text").textContent = rated + " / " + rows.length + " të vlerësuara";
+      byId("remaining").textContent = rated === rows.length ? "Shqyrtimi përfundoi" : (rows.length - rated) + " të mbetura";
+    }
+
+    function updateRating() {
+      for (const button of ratingButtons) {
+        button.setAttribute("aria-pressed", String(Number(button.dataset.value) === rows[index].rating));
+      }
+    }
+
+    function showSample(destination, playAfter = false) {
+      if (destination < 0 || destination >= rows.length) return;
+      index = destination;
+      const row = rows[index];
+      byId("sample-id").textContent = row.text_id;
+      byId("position").textContent = (index + 1) + " / " + rows.length;
+      byId("original").textContent = row.text;
+      notes.value = row.notes;
+      updateRating();
+      byId("previous").disabled = index === 0;
+      byId("next").disabled = index === rows.length - 1;
+      player.setAttribute("aria-label", "Audio " + row.text_id);
+      player.src = row.audio;
+      byId("play").textContent = "Luaj";
+      if (playAfter && autoPlay.checked && interacted) playAudio();
+    }
+
+    function playAudio() {
+      player.play().catch(error => {
+        if (error.name !== "AbortError") showStatus("Audioja nuk u nis. Shtyp Luaj për ta provuar sërish.", true);
+      });
+    }
+
+    function togglePlay() {
+      if (player.paused) playAudio();
+      else player.pause();
+    }
+
+    function restart() {
+      player.currentTime = 0;
+      playAudio();
+    }
+
+    function writeDraft() {
+      try {
+        if (Object.keys(draft).length) localStorage.setItem(draftKey, JSON.stringify(draft));
+        else localStorage.removeItem(draftKey);
+      } catch {}
+    }
+
+    function save(row, changes) {
+      const key = row.text_id;
+      const edits = Object.fromEntries(Object.entries(changes).map(([field, value]) => [field, {value}]));
+      draft[key] = {...draft[key], ...edits};
+      writeDraft();
+      pending += 1;
+      showStatus("Po ruhet…");
+      const request = writes.then(async () => {
+        const response = await fetch("/api/review", {
+          method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({text_id: key, ...changes}),
+          keepalive: true,
+        });
+        if (!response.ok) throw new Error("Ruajtja dështoi.");
+      });
+      writes = request.then(() => {
+        for (const [field, edit] of Object.entries(edits)) {
+          if (draft[key]?.[field] === edit) delete draft[key][field];
+        }
+        if (draft[key] && !Object.keys(draft[key]).length) delete draft[key];
+        writeDraft();
+        if (--pending === 0 && !Object.keys(draft).length) showStatus("U ruajt.");
+      }, () => {
+        --pending;
+        showStatus("Një ndryshim s’u ruajt në skedar. Rifresko faqen për ta riprovuar.", true);
+      });
+      return request;
+    }
+
+    async function rate(value) {
+      if (ratingBusy) return;
+      interacted = true;
+      ratingBusy = true;
+      const previousIndex = index;
+      const row = rows[index];
+      try {
+        await save(row, {rating: value});
+        row.rating = value;
+        updateProgress();
+        updateRating();
+        if (index === previousIndex) {
+          const later = rows.findIndex((sample, i) => i > index && sample.rating === null);
+          const destination = later >= 0 ? later : rows.findIndex(sample => sample.rating === null);
+          if (destination >= 0) showSample(destination, true);
+        }
+      } catch {
+        // The save queue displays the error and keeps the current rating.
+      } finally {
+        ratingBusy = false;
+      }
+    }
+
+    for (const button of ratingButtons) {
+      button.addEventListener("click", () => rate(Number(button.dataset.value)));
+    }
+    byId("previous").addEventListener("click", () => showSample(index - 1));
+    byId("next").addEventListener("click", () => showSample(index + 1, true));
+    byId("play").addEventListener("click", togglePlay);
+    byId("restart").addEventListener("click", restart);
+    for (const event of ["play", "pause", "ended"]) {
+      player.addEventListener(event, () => {
+        byId("play").textContent = player.paused ? "Luaj" : "Ndalo";
+      });
+    }
+    notes.addEventListener("input", () => {
+      const row = rows[index];
+      row.notes = notes.value;
+      save(row, {notes: row.notes}).catch(() => {});
+    });
+    byId("export").addEventListener("click", async event => {
+      if (!pending && !Object.keys(draft).length) return;
+      event.preventDefault();
+      await writes;
+      if (!Object.keys(draft).length) window.location.href = "/export.csv";
+      else showStatus("Rifresko faqen për të ruajtur ndryshimet para eksportit.", true);
+    });
+    try { autoPlay.checked = localStorage.getItem(preferenceKey) === "true"; } catch {}
+    autoPlay.addEventListener("change", () => {
+      try { localStorage.setItem(preferenceKey, String(autoPlay.checked)); } catch {}
+    });
+    document.addEventListener("pointerdown", () => { interacted = true; });
+    document.addEventListener("keydown", event => {
+      if (!rows.length || event.isComposing || event.altKey || event.ctrlKey || event.metaKey
+          || event.target.closest("textarea, input, select, [contenteditable]")) return;
+      const key = event.key.toLowerCase();
+      const action = {
+        " ": togglePlay, r: restart, arrowleft: () => showSample(index - 1),
+        arrowright: () => showSample(index + 1, true),
+        0: () => rate(0), 1: () => rate(1), 2: () => rate(2),
+      }[key];
+      if (typeof action !== "function") return;
+      event.preventDefault();
+      if (event.repeat) return;
+      interacted = true;
+      action();
+    });
+    player.addEventListener("error", () => showStatus("Audioja e kësaj mostre nuk u ngarkua.", true));
+
+    async function start() {
+      try {
+        const response = await fetch("/api/review");
+        if (!response.ok) throw new Error("Nuk u ngarkua shqyrtimi.");
+        const data = await response.json();
+        rows = data.samples;
+        draftKey = "cosyvoice3_review_pending_" + data.batch_sha256;
+        try { draft = JSON.parse(localStorage.getItem(draftKey)) || {}; } catch {}
+        const retries = rows.filter(row => draft[row.text_id]).map(row => {
+          const changes = Object.fromEntries(Object.entries(draft[row.text_id])
+            .map(([field, edit]) => [field, edit.value]));
+          return save(row, changes).then(() => Object.assign(row, changes));
+        });
+        await Promise.allSettled(retries);
+        updateProgress();
+        const first = rows.findIndex(row => row.rating === null);
+        showSample(first >= 0 ? first : rows.length - 1);
+        byId("sample").hidden = false;
+      } catch {
+        byId("progress-text").textContent = "Mostrat nuk u ngarkuan.";
+        showStatus("Kontrollo serverin lokal dhe rifresko faqen.", true);
+      }
+    }
+    start();
+  </script>
+</body>
+</html>
