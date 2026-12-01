@@ -1,7 +1,7 @@
 
 # Project State — Albanian Real/Fake Audio Detection
 
-Last Updated: 2026-11-26
+Last Updated: 2026-12-01
 
 ## Project Overview
 
@@ -22,18 +22,19 @@ documents completed manual audio/text review: 51 reviewed, 51 matches, no differ
 uncertain, pending or recorded playback errors. Notebook 05 was executed from a
 clean .venv313 kernel on 2026-11-18, reading a pinned export without audio access.
 The exact listening date/order and current browser storage are not independently
-verified. Human origin remains unverified. No trained classifier or final thesis
-splits exist. Do not start checks or experiments automatically.
+verified. Human origin remains unverified. The first baseline CNN is trained
+and its validation and held-out baseline test results are documented below.
+Final thesis splits remain pending. Do not start checks or experiments automatically.
 
 Historical handoff (2026-11-18): “03 – Azure TTS Pilot”, considering Azure Speech as a
 second generator. Voice availability, access, cost/quota and output terms remain
 to be checked before implementation; no Azure generation or spending is authorized
 by this documentation handoff.
 
-The local CosyVoice3 Albanian pilot is complete: 50 technically verified WAVs
-and 50/50 author ratings of 2/2. Phase 1 remains in progress. The next discussion
-is “03 – Zani: Model Verification & TTS Pilot”. See the pilot closure and return
-point below.
+The local CosyVoice3 Albanian pilot is complete with 50 verified WAVs and
+50/50 author ratings of 2/2. The provisional baseline CNN experiments are
+closed. Phase 1 remains open for the final dataset design and broader evaluation.
+See the return point below for the Gemini extension.
 
 ## Completed
 
@@ -96,7 +97,7 @@ point below.
   educational exploration and presentation. Retain necessary scientific checks.
 - Preserve raw data and the reference audit. Fifty pilot texts are now approved;
   50 synthetic recordings have been generated in a separate pilot batch.
-  No new splits or classifier experiments have been created.
+  The later provisional splits and CNN experiments are documented below.
 
 ## MMS-TTS Pilot Text Approval — 2026-11-05
 
@@ -791,28 +792,460 @@ Methodology, the pinned CPU pipeline and validation in Implementation, the
 descriptive counts in Results, and the review and dataset constraints in
 Discussion and Limitations.
 
+## Provisional dataset split verification — 2026-11-27
+
+- Manifest: `data/interim/provisional_split_1500_001/manifest.jsonl`.
+  SHA-256: `d1f6a7d08056fc0ea76a0bfc34c528b280b518e588eaed5ad58ed618581925f8`.
+  The split report is `raporti_i_kontrollit.md` in the same directory.
+- The source `validated.tsv` has 6,375 physical lines including its header
+  and 6,374 distinct clip paths under literal-quote TSV parsing
+  (`csv.QUOTE_NONE`). Default quote-aware parsing merges physical lines
+  4,205–4,235 into one record and yields 6,344 on the current source bytes.
+  The manifest uses the 6,374-record validated pool. Eligibility requires
+  nonempty text and sentence/speaker IDs, a local clip and positive metadata
+  duration. There are 6,355 normalized texts after NFC, casefold and whitespace
+  collapse. The representative clip minimizes downvotes, then maximizes
+  upvotes, with the filename as the final tie-breaker.
+- Full split counts are 1,050/225/225 and nested baseline counts are 350/75/75.
+  Both pass all pairwise normalized-text and Common Voice `client_id` overlap
+  checks. The 75 baseline test rows are the shared test. All 50 pilot texts are
+  in full train, 20 are in baseline train, and held-out splits contain none.
+- For those 20, both local pilot batches match the exact source text, recorded
+  model settings and WAV hashes. Read-back checks passed for all 40 WAVs.
+  MMS-TTS uses its pinned CPU float32 configuration at 16 kHz. CosyVoice3
+  uses its pinned CPU float32 configuration at 24 kHz with the recorded voice
+  assignments. The 20 MMS-TTS samples each received 2/2 in the pilot review.
+- A separate baseline synthesis configuration has yet to be established.
+  With one synthetic clip per baseline text per model and the verified pilot
+  settings carried forward, 20 clips per model are available for reuse and
+  480 new clips per model are needed (330 train, 75 validation, 75 test).
+  Reassess reuse against any changed settings. The manifest hash records the
+  verified provisional split. Generation and training are pending review.
+
+## Baseline CNN smoke test — 2026-11-27
+
+- [Notebook 06](notebooks/06_baseline_cnn_smoke_test.ipynb) verified the training
+  pipeline in a restarted `albanian-voice-venv313` kernel with Python 3.13.7
+  and PyTorch 2.14.1+cpu. It used the pinned manifest above and the 20 existing
+  baseline-train pilot texts. All 60 clips decoded (20 Common Voice, 20 MMS-TTS,
+  20 CosyVoice3). Mono 16 kHz preprocessing yielded a finite log-Mel tensor
+  of shape `(60, 1, 64, 875)`, with time padding and no truncation.
+- The binary CNN (20 real and 40 synthetic inputs) completed one pass in five
+  batches of 12, with seed 42, Adam learning rate 0.001 and BCEWithLogitsLoss.
+  The step losses were 0.63470721, 0.63263482, 0.70324183, 0.67967564 and
+  0.62887216. All six parameter tensors changed, with a maximum absolute
+  change of 0.00467081 over 1,265 scalar parameters.
+- The CLI reproduced the notebook results with
+  `.\.venv313\Scripts\python.exe -B -m scripts.baseline_cnn`. All 52 Python
+  tests passed at this checkpoint. A Jupyter progress-widget warning did not
+  interrupt the run. The trial used only train and measured training mechanics.
+  Classifier performance remains unmeasured.
+
+## Baseline TTS probe listening approval — 2026-11-27
+
+Jon reported that he listened to and approved all six WAVs from
+`data/interim/baseline_tts_batch_001`. The three baseline-train texts have
+5, 9 and 13 words, with one WAV per text from MMS-TTS and CosyVoice3.
+The local `verification.json` records six successful decodes and six skips
+with unchanged hashes on the repeated probe command.
+
+## MMS-TTS baseline batch — 2026-11-27
+
+- Completed `data/interim/baseline_tts_batch_001` for MMS-TTS using the fixed
+  manifest. Reused 20 verified pilot WAVs and 3 verified probe WAVs, all from
+  train. Generated and verified 477 new WAVs (327 train, 75 validation and
+  75 test). The final audit found one verified WAV per baseline text
+  (350/75/75), with zero missing or failed IDs.
+- Used the pinned `facebook/mms-tts-sqi` revision
+  `1ff16df5f391884d5ea36627298acb2e68b45be2`, CPU float32, speaking rate
+  1.0, noise scale 0.667 and duration noise scale 0.8. WAVs are mono float32 at
+  16 kHz. Per-text seeds 1237–1713 follow the three probe seeds in fixed
+  manifest order. Each new WAV has adjacent JSON with text ID, settings,
+  timing and SHA-256.
+- Command `.\.venv313\Scripts\python.exe -B -m scripts.run_baseline_mms_tts`.
+  The run took 20 min 15 s. A separate final audit re-decoded and re-hashed
+  all 500 files and confirmed the unchanged manifest and probe WAVs.
+  The batch report `mms_tts_baseline_report.json` indexes all 500 paths
+  and has SHA-256
+  `db9aea2f95939a9c748074f724e6e3ca9d0561e5c2fe87b739f83790ee41a826`.
+  The per-item log is `mms_tts_progress.jsonl` in the same directory.
+
+## CosyVoice3 baseline batch
+
+- Completed the local CosyVoice3 baseline with the pinned manifest and verified
+  probe settings. Reused 20 pilot WAVs and 3 probe WAVs from train. Generated and
+  verified 477 WAVs (327 train, 75 validation, 75 test). The final baseline has one
+  verified WAV per text (350/75/75) with zero missing or failed IDs.
+- Used the pinned pilot revisions, CPU float32, seed 1986, speed 1.0,
+  temperature 0.8, top-p 0.8 and top-k 25. WAVs are mono float32 at 24 kHz.
+  Female/Male counts were 175/175 in train, 38/37 in validation and 37/38 in test.
+- The batch took 5 h 23 min 20 s with 0 per-ID retries and 0 worker
+  restarts. A separate audit decoded and re-hashed all 500 WAVs. The manifest
+  and probe bytes stayed unchanged.
+- The local report is `data/interim/baseline_tts_batch_001/cosyvoice3_baseline_report.json`.
+  SHA-256 `398a09dfa7f47451ec2a345e88521bc8811a6ebdf1141fc748403ab77d3bdf82`. The adjacent `cosyvoice3_progress.jsonl` records
+  starts, attempts, timestamps and terminal status. The independent audit is
+  `cosyvoice3_final_audit.json`.
+
+## Baseline audio manifest audit — 2026-11-27
+
+- The 500 baseline texts now have 1,500 audited audio rows, with exactly one
+  Common Voice MP3 labeled `njeri`, one MMS-TTS WAV and one CosyVoice3 WAV
+  both labeled `AI` per text. All three share the existing sentence split.
+  Each source has 350 train, 75 validation and 75 test clips. The overall
+  split has 1,050/225/225 clips, including 225 clips for the 75 shared-test texts.
+- All 1,500 distinct paths exist and decoded as finite, nonempty, nonzero
+  signals. All 1,000 synthetic SHA-256 hashes, decoded frame counts and
+  durations matched their respective synthesis reports. The 500 decoded
+  Common Voice durations matched the sentence manifest at millisecond
+  precision. The pre-read MP3 frame estimate exceeded the returned frame count
+  by 240–778 frames. The audit uses decoded frames divided by sample rate.
+- Durations in seconds, with median, middle 50% and range:
+  Common Voice 5.184 (4.167–6.228, 2.160–12.096), MMS-TTS 3.920
+  (2.876–5.184, 0.320–8.464) and CosyVoice3 3.080 (2.080–4.080, 0.440–7.480).
+- The separate audio manifest is
+  `data/interim/baseline_audio_1500_001/audio_manifest.jsonl` with SHA-256
+  `10314d8645bf15420923678dd20d61a3a8cd9477358779f202fc9a1ecd1618dd`.
+  Its adjacent `audio_audit.json` records the input digests, counts and
+  duration distributions. The sentence manifest and synthesis reports retained
+  their prior hashes. The build command was
+  `.\.venv313\Scripts\python.exe -B -m scripts.build_baseline_audio_manifest`.
+  This stage ends at dataset verification.
+
+## Shortest baseline audio listening observations — 2026-11-28
+
+Jon reported three observations among the five shortest WAVs per generator.
+In MMS-TTS sample 2 (0.352 s), the letters in “Gj” sounded separate.
+In MMS-TTS sample 4 (1.040 s), “Kruma” sounded like “Kowa” to Jon.
+CosyVoice3 sample 6 (0.440 s) was incomplete. Jon heard an unclear fragment
+that sounded like “persiaj”. The technical cause remains unconfirmed.
+The other seven samples have no reported assessment. The sentence IDs,
+WAV paths and splits were verified against the baseline audio manifest.
+See [Experiments](../thesis-notes/experiments%286%29%20%281%29.md#baseline-shortest-audio-listening).
+
+## First baseline CNN training — 2026-11-28
+
+- [07_baseline_cnn_training.ipynb](notebooks/07_baseline_cnn_training.ipynb) ran end to end in a fresh
+  Python 3.13.7 kernel using PyTorch 2.14.1+cpu on CPU.
+  The run used 1,050 train and 225 validation clips. The 225 test audio files
+  are reserved for final evaluation. Only their manifest metadata was read.
+- Reused SmallCNN and the 16 kHz, 64-band log-Mel pipeline from Notebook 06.
+  Used 8 epochs, seed 42, batch size 24, 4 CPU threads, Adam with
+  learning rate 0.001 and BCEWithLogitsLoss. All inputs used 1,301 time
+  frames with padding and no truncation.
+- Checkpoint and threshold were selected by validation balanced accuracy.
+  Checkpoint ties favored lower validation BCE and then the earlier epoch.
+  Epoch 8 was selected at threshold 0.66357284 with balanced accuracy
+  63.33%, accuracy 62.67%, human recall 65.33% and AI recall 61.33%.
+  The confusion matrix was [[49, 26], [58, 92]] with rows as actual labels
+  and columns as predicted labels, both ordered human then AI. False human
+  predictions were 33/75 MMS-TTS and 25/75 CosyVoice3. These metrics describe
+  the validation data used for selection.
+- Checkpoint `runs/baseline_cnn/run_p36qsvdo/checkpoint.pt`.
+  History and run metadata `runs/baseline_cnn/run_p36qsvdo/training_history.json`.
+  Both store the threshold, seed and manifest SHA-256
+  `10314d8645bf15420923678dd20d61a3a8cd9477358779f202fc9a1ecd1618dd`.
+  All 63 Python tests passed. Reloading the saved weights reproduced the
+  validation confusion matrix and both generator error counts.
+  See [Experiments](../thesis-notes/experiments%286%29%20%281%29.md#baseline-cnn-training).
+
+## Baseline CNN held-out test evaluation — 2026-11-28
+
+- Evaluated 225 held-out test clips (75 per source, 75 shared sentences) on
+  CPU with the epoch-8 checkpoint. Used the saved threshold 0.6635728352484573
+  (0.66357284 rounded) and the same log-Mel preprocessing as training.
+  Verified the manifest SHA-256 against the training history and verified all
+  225 audio hashes. The selected model and threshold were fixed before this run.
+- Test balanced accuracy was 63.33% and accuracy was 59.56%.
+  The confusion matrix was [[56, 19], [72, 78]] with actual labels as
+  rows, predicted labels as columns and label order njeri, AI. Correct by source:
+  Common Voice 56/75, MMS-TTS 31/75 and CosyVoice3 47/75.
+- Metrics and per-audio predictions are in `runs/baseline_cnn/run_p36qsvdo/test_predictions.json`.
+  The predictions use the unique relative manifest path as the audio ID and
+  also store the sentence and text IDs. Report SHA-256
+  `c3858665aef4217f83a25478525208f3da61d33477bc821732e9ac489c9743b4`.
+  See [Experiments](../thesis-notes/experiments%286%29%20%281%29.md#baseline-cnn-test).
+
+## Duration-only logistic regression diagnostic — 2026-11-28
+
+- Fit an unweighted, L2-regularized logistic regression (lbfgs, C=1.0)
+  on the 1,050 train clips, with decoded duration in seconds as the sole
+  feature. Used the audited per-clip `audio_seconds` and binary labels
+  from the audio manifest. Verified its SHA-256 against the audit and CNN
+  training history and checked frames divided by sample rate for all
+  1,275 train and validation clips.
+- On 225 validation clips at the fixed AI probability threshold of 0.5,
+  balanced accuracy was 67.33%, 4.00 percentage points above the CNN's 63.33%
+  on the same validation data. The confusion matrix was [[33, 42], [14, 136]],
+  with actual labels as rows, predicted labels as columns and label order
+  njeri, AI. Human recall was 44.00% and AI recall was 90.67%.
+- Duration alone has predictive value in this split. How much the CNN
+  relies on duration remains open. The test split was held out from
+  this diagnostic. See [Experiments](../thesis-notes/experiments%286%29%20%281%29.md#baseline-duration-logistic).
+- [08_duration_diagnostic.ipynb](notebooks/08_duration_diagnostic.ipynb) reproduced the result end to end
+  in a fresh Python 3.13.7 kernel. It records input hashes and library versions,
+  per-source duration statistics for train and validation, and a train histogram.
+  The median paired differences (synthetic minus Common Voice) were -1.128 s
+  for MMS-TTS and -2.022 s for CosyVoice3 in train, and -1.468 s and -2.188 s
+  in validation. Pairing used the same sentence ID within each split.
+  The notebook verified the documented confusion matrix and balanced accuracy.
+  The regression used a fixed threshold of 0.5 and the CNN used 0.66357284,
+  rounded, selected on validation.
+
+## Duration-matched validation diagnostic — 2026-11-28
+
+- Fixed the maximum absolute decoded-duration difference at 0.5 s before
+  inference. Matched Common Voice audio to each generator separately by
+  sentence ID within validation. The filter yielded 9/75 MMS-TTS pairs and
+  2/75 CosyVoice3 pairs. Saved IDs and signed differences in
+  `runs/baseline_cnn/run_p36qsvdo/validation_duration_pairs_0p5s.json` (SHA-256
+  `68848195a6905b97a9d3953a24a7ee863148a1c3bf54502e48786f05a9c34866`).
+- Both models used identical clips within each group. Used the existing
+  logistic coefficients with threshold 0.5 and the epoch-8 CNN checkpoint
+  with threshold 0.6635728352484573. No model was fitted during this comparison.
+  In MMS-TTS, the logistic model got 3/9 human and 5/9 synthetic clips correct,
+  and the CNN got 6/9 and 2/9. Both reached 44.44% balanced accuracy.
+  In CosyVoice3, the logistic model got 1/2 human and 1/2 synthetic clips
+  correct, and the CNN got 2/2 and 0/2. Both reached 50.00%.
+- Results are exploratory given the small number of pairs. Test was outside
+  this diagnostic. See [Notebook 08](notebooks/08_duration_diagnostic.ipynb) and
+  [Experiments](../thesis-notes/experiments%286%29%20%281%29.md#baseline-validation-duration-pairs).
+
+## MP3 robustness diagnostic — 2026-11-28
+
+- [Notebook 09](notebooks/09_mp3_robustness.ipynb) ran end to end in a fresh kernel.
+  Compared 150 validation synthetic clips (75 per generator) before and
+  after MP3 encoding of the same 16 kHz mono signal. Used LAME 3.100 via
+  SoundFile 0.14.0 and libsndfile 1.2.2 at fixed 80 kbps CBR. The notebook
+  records the encoder call and verifies bitrate in every MPEG frame.
+  All 150 decoded sample lengths matched.
+- Used identical log-Mel settings and the epoch-8 CNN with the saved
+  threshold 0.6635728352484573. No audio flipped in either direction.
+  AI recall stayed at 42/75 (56.00%) for MMS-TTS and 50/75 (66.67%)
+  for CosyVoice3. The AI score changed numerically for 150/150 clips.
+  This result covers the validation synthetic clips and one codec setting.
+  Test was outside the diagnostic.
+- Per-audio predictions, score changes and paths to the separate MP3
+  copies are in `runs/baseline_cnn/run_p36qsvdo/mp3_robustness_80kbps/predictions.json`.
+  See [Experiments](../thesis-notes/experiments%286%29%20%281%29.md#baseline-cnn-mp3-robustness).
+
+## Training duration weighting proposal — 2026-11-29
+
+- Counted all 1,050 train clips in one-second intervals using the decoded
+  durations verified in Notebook 08. Proposed a symmetric target over the
+  intervals with both classes by averaging the two within-overlap class
+  distributions and weighting each class/bin by target share divided by its
+  observed share. Clips in single-class intervals keep unit weight.
+- Overlap covers [2, 9) s and contains 344 human and 592 AI clips.
+  The two reweighted distributions agree within overlap. Overall histogram
+  total variation drops from 0.3743 to 0.1543. Total weight remains 350 for
+  human and 700 for AI. The single-class intervals contain 108 AI clips
+  below 2 s and six human clips at 9 s or above.
+- MMS-TTS receives 387.03 of the 700 AI weight units (55.29%) and CosyVoice3
+  312.97 (44.71%). The largest weight is 3.0814 for four MMS-TTS clips in
+  [8, 9) s. This is a train-only proposal. The tables and formula are in
+  [Experiments](../thesis-notes/experiments%286%29%20%281%29.md#baseline-duration-weighting-proposal).
+
+## Duration-weighted CNN training — 2026-11-29
+
+- [Notebook 10](notebooks/10_duration_weighted_cnn.ipynb) ran in a fresh kernel. Matched the original
+  CNN configuration and runtime, with 1,050 train and 225 validation clips,
+  seed 42 and eight epochs. The verified bin table retained unit weight in
+  single-class bins and reproduced maximum weight 3.0814.
+- Applied the sample-weighted BCE mean within each train minibatch.
+  Validation used the original unweighted loss, threshold search and
+  checkpoint selection. Reloading both checkpoints reproduced the saved
+  validation metrics. Test audio was outside this experiment.
+- Validation balanced accuracy was 63.33% for the baseline
+  and 71.33% with weighting (+8.00 percentage points).
+  The chosen weighted checkpoint was epoch 8 at threshold
+  0.6666804025040813. The weighted confusion matrix was
+  [[44, 31], [24, 126]] (actual rows, predicted columns, njeri then AI).
+  Correct by source: Common Voice 44/75,
+  MMS-TTS 51/75 and CosyVoice3 75/75.
+- The full weighting rule also changed generator contributions to 55.29%
+  MMS-TTS and 44.71% CosyVoice3 of the AI weight. The validation result
+  combines both effects. Artifacts are under `runs/baseline_cnn_duration_weighted/run_f3gc1_zw`.
+  See [Experiments](../thesis-notes/experiments%286%29%20%281%29.md#baseline-duration-weighted-cnn).
+
+## Duration-weighted CNN seed comparison — 2026-12-01
+
+- [Notebook 11](notebooks/11_duration_weighting_seed_comparison.ipynb) ran end to end from a fresh Python 3.13.7 kernel.
+  It reloaded both seed-42 checkpoints and reproduced the saved validation
+  metrics and classes for all 225 clips. The largest baseline score difference
+  was approximately 1.35 × 10⁻⁸. The weighted scores matched exactly.
+- Both variants trained for eight epochs each at seeds 43 and 44 using the
+  same pinned manifest, preprocessing and configuration as Notebook 10.
+  Within each new pair, checkpoint metadata confirms identical initial
+  model state and training order in all eight epochs by SHA-256. The train BCE
+  weighting was the sole experimental change. Checkpoint and threshold
+  selection reused the original validation procedure. Zero test audio was decoded.
+
+The source columns show correct clips from baseline to weighted.
+
+| Seed | Baseline | Weighted | Δ (pp) | Common Voice | MMS-TTS | CosyVoice3 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 42 | 63.33% | 71.33% | +8.00 | 49/75 → 44/75 | 42/75 → 51/75 | 50/75 → 75/75 |
+| 43 | 63.33% | 68.00% | +4.67 | 49/75 → 47/75 | 42/75 → 41/75 | 50/75 → 69/75 |
+| 44 | 62.67% | 66.00% | +3.33 | 49/75 → 49/75 | 40/75 → 38/75 | 50/75 → 62/75 |
+
+The mean paired change in validation balanced accuracy was +5.33 percentage
+points, with a sample standard deviation of 2.40 percentage points across the
+three seeds. Common Voice lost five correct classifications at seed 42 and
+two at seed 43, with the same count at seed 44. CosyVoice3 gained correct
+classifications at all three seeds. The pairs shared one validation split.
+Weighting changes relative generator contributions as well as the duration
+distribution in train.
+
+The [summary](runs/duration_weighting_seed_comparison/comparison_36qubg_o/summary.json) indexes the validation predictions
+and metrics, and the comparisons link to all checkpoints and their
+training histories. See [Experiments](../thesis-notes/experiments%286%29%20%281%29.md#baseline-duration-weighting-seeds).
+
+
+## Duration-weighted CNN test evaluation — 2026-12-01
+
+[Notebook 12](notebooks/12_duration_weighting_test_evaluation.ipynb) ran end to
+end in a fresh Python 3.13.7 kernel. Before inference it verified the pinned
+manifest and the SHA-256 of each of the 225 test files, and saved the checkpoint
+paths, hashes and full-precision validation thresholds for all six models.
+Every model used the same 225 files in manifest order, with the training
+log-Mel pipeline. All weights and thresholds stayed fixed.
+
+The seed-42 baseline had already been evaluated on this test on 2026-11-28.
+The rerun matched the archived checkpoint, threshold, manifest, metrics and
+all 225 predicted labels. The largest absolute probability difference was
+approximately 1.36 × 10⁻⁸.
+
+Confusion matrices use true labels as rows and predictions as columns, both
+ordered human then AI. Source columns count correct predictions out of 75.
+
+| Seed | Variant | Balanced accuracy | Confusion matrix | Common Voice | MMS-TTS | CosyVoice3 |
+| --- | --- | ---: | --- | ---: | ---: | ---: |
+| 42 | Baseline | 63.33% | [[56, 19], [72, 78]] | 56 | 31 | 47 |
+| 42 | Weighted | 63.67% | [[35, 40], [29, 121]] | 35 | 46 | 75 |
+| 43 | Baseline | 63.33% | [[56, 19], [72, 78]] | 56 | 31 | 47 |
+| 43 | Weighted | 66.33% | [[50, 25], [51, 99]] | 50 | 31 | 68 |
+| 44 | Baseline | 63.00% | [[56, 19], [73, 77]] | 56 | 30 | 47 |
+| 44 | Weighted | 65.67% | [[54, 21], [61, 89]] | 54 | 28 | 61 |
+
+Weighted minus baseline balanced accuracy was +0.33, +3.00 and +2.67
+percentage points for seeds 42, 43 and 44, respectively. The mean paired
+change was **+2.00 percentage points**. Correct Common Voice predictions fell
+by 21, 6 and 2 clips, while correct CosyVoice3 predictions rose in all
+three pairs. All pairs used the same provisional test split.
+
+The [fixed configuration](runs/duration_weighting_test_evaluation/evaluation_nub90s4n/fixed_config.json),
+[metrics](runs/duration_weighting_test_evaluation/evaluation_nub90s4n/metrics.json)
+and [per-audio predictions](runs/duration_weighting_test_evaluation/evaluation_nub90s4n/predictions.json)
+are saved locally. A separate check verified the six checkpoint hashes and
+recomputed metrics from the 1,350 saved decisions.
+See [Experiments](../thesis-notes/experiments%286%29%20%281%29.md#baseline-duration-weighting-test).
+
+## Gemini TTS six-sentence pilot — 2026-12-01
+
+- Prepared a local pilot under `data/interim/gemini_tts_pilot_001/` using
+  the six requested original texts from the approved MMS-TTS selection.
+  The configuration uses the direct Gemini Developer API, model
+  `gemini-3.8-flash-lite-tts`, built-in voice `Kore` for every sample
+  and the supplied Albanian delivery instruction.
+- The authenticated API run generated five WAVs before `mms-long-002`
+  returned HTTP 429. A subsequent request for that sample alone succeeded
+  with the saved settings. The pilot now contains all six WAVs. Both outcomes
+  for `mms-long-002` are recorded in `status.json`.
+- All six saved files decoded as mono PCM16 WAV at 24 kHz and contained a
+  nonconstant signal. An independent SoundFile read checked sample counts,
+  durations and SHA-256 hashes against the per-sample metadata. Jon listened
+  to the five available samples and reported a very positive overall
+  impression of the initial five. Jon then submitted individual ratings for
+  all six samples. He marked 6/6 complete and 6/6 intelligible, with all
+  notes fields blank. The ratings are saved in `listening_review.json` with
+  the verified WAV hashes.
+  The local `status.json` records the generation outcomes and WAV filenames.
+  See [Experiments](../thesis-notes/experiments%286%29%20%281%29.md#gemini-tts-six-sentence-pilot).
+
+## Gemini on the existing baseline test sentences — 2026-12-01
+
+- Jon marked all six pilot clips complete and intelligible. The user then
+  authorized a 75-sentence batch with the same Gemini model, Kore voice
+  and Albanian delivery instruction. The batch uses the original baseline
+  test text and IDs from the pinned sentence manifest. Each ID links to the
+  corresponding Common Voice clip in the pinned baseline audio manifest.
+- This evaluates a generator omitted from CNN training on the existing
+  provisional test texts and human recordings. The protocol requires 75
+  verified Gemini WAVs before running the six fixed Notebook 12 models.
+  The comparison uses archived MMS-TTS and CosyVoice3 predictions for
+  the same sentence IDs and the same thresholds.
+- Local batch configuration, per-sample WAVs and metadata, resumable
+  progress, and HTTP events are stored under
+  `data/interim/gemini_baseline_test_001/`.
+- The batch is paused at 7/75 verified WAVs. The first HTTP 429 at 4/75
+  gave `Retry-After: 55` and the next request succeeded after the delay.
+  The second HTTP 429 at 7/75 gave `Retry-After: 79581`. The persisted
+  earliest resume time is about 09:00 Europe/Budapest on 2026-12-02.
+  All seven saved WAVs were reverified against their metadata after pausing.
+  The full evaluation with all six CNNs awaits 75/75 WAVs.
+- A separate preliminary pass applied all six Notebook 12 models to the
+  seven available Gemini clips. The numbers detected out of seven for
+  baseline and weighted variants were 3 and 7 at seed 42, 3 and 4 at seed
+  43, and 3 and 3 at seed 44. The weighted seed-42 result is preliminary
+  recall on seven AI clips. The subset contains only Gemini audio.
+  Per-clip results and frozen inference settings are in
+  `data/interim/gemini_baseline_test_001/preliminary_7_predictions.json`.
+- The local progress file is
+  `data/interim/gemini_baseline_test_001/progress.json`. From the project
+  root, after the saved retry deadline and with Gemini credentials in the
+  environment, resume the existing run. The runner verifies and skips saved
+  WAVs. After 75/75, the second command runs the fixed evaluation.
+
+  ```powershell
+  ./.venv313/Scripts/python.exe -B data/interim/gemini_baseline_test_001/generate.py
+  ./.venv313/Scripts/python.exe -B data/interim/gemini_baseline_test_001/evaluate.py
+  ```
+
+  See [Experiments](../thesis-notes/experiments%286%29%20%281%29.md#gemini-baseline-test).
+
+## Baseline CNN experiment closure — 2026-12-01
+
+- The paired duration-weighting effect was **+5.33 percentage points** in
+  validation (sample SD 2.40) and **+2.00 percentage points** in the existing
+  test. The test human false-positive counts out of 75 rose from 19 to 40
+  at seed 42, from 19 to 25 at seed 43, and from 19 to 21 at seed 44.
+  The three seeds reuse one split, and the weighting also changes the
+  relative synthetic-source contribution during training.
+- Notebooks 06–12 and the reusable preprocessing, baseline data build,
+  synthesis and model code document the completed comparison. The original
+  notebook bytes and hashes are archived locally under
+  `runs/notebook_execution_originals_2026-12-01/`. The versioned copies replace
+  machine-specific paths in saved warnings with relative paths. Scientific
+  code, outputs and frozen run artifacts retain their recorded values.
+- The closure checks passed for 64 Python unit tests, the Node listening
+  fixture, `pip check`, and notebook schema and code validation. Local
+  checkpoints, manifests, audio, caches, predictions, Gemini tools and
+  personal notes are required separately where the workflow uses them.
+- Thesis placement: dataset and pairing in Methodology, log-Mel and training
+  in Implementation, paired metrics and false alarms in Results, and
+  shared-split, source and generalization limitations in Discussion.
+
 ## Current Task
 
-The local CosyVoice3 Albanian pilot and the author's listening review are
-complete. Phase 1 remains open. TikTok videos are candidates for exploratory
-testing, with provenance and audio labels to be verified. Keep them outside
-the labeled evaluation dataset while that evidence is missing.
+The provisional baseline CNN milestone is complete through Notebook 12.
+The Gemini extension has 7/75 verified WAVs and a seven-clip preliminary
+recall report. The final thesis split and generator-independent evaluation
+remain open.
 
 ## Return Point
 
-Open “03 – Zani: Model Verification & TTS Pilot”. Zani is a candidate for
-a mini-pilot. Its underlying model and model origin are unverified. Establish
-the available evidence for the provider, model, version, access and terms
-before deciding whether to run a mini-pilot.
+Start the next conversation with the baseline CNN closure and the Gemini
+batch progress. Use the existing Gemini run and the six frozen Notebook 12
+checkpoint/threshold pairs for the pending full evaluation.
 
 ## Next Steps
 
-1. Verify Zani's provenance and practical access. Agree on the mini-pilot scope
-   before implementation or generation.
-2. Record TikTok candidate provenance and the evidence for audio attribution.
-   Treat uncertain labels as exploratory.
-3. Agree on speaker/text grouping and final-test isolation before dataset
-   expansion or training. Azure Speech remains paused pending access.
+1. Resume the existing Gemini batch after its recorded retry deadline.
+2. At 75/75 verified WAVs, evaluate all six frozen CNNs and compare Gemini
+   with the archived MMS-TTS and CosyVoice3 predictions on the same IDs.
+3. Agree on speaker/text grouping and final-test isolation before expanding
+   the thesis dataset. Zani and Azure remain exploratory candidates.
 
 ## Open Questions
 

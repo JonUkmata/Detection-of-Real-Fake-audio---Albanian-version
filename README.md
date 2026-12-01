@@ -1,8 +1,8 @@
 # Albanian AI-Generated Speech Detection
 
 A Bachelor's thesis project developing a system to classify Albanian speech as
-**Human** or **AI-generated** using deep learning. The current work builds an
-auditable dataset workflow; no classifier has been trained yet.
+**Human** or **AI-generated** using deep learning. The repository documents
+the provisional dataset workflow and the completed baseline CNN experiments.
 
 ## Current status
 
@@ -26,7 +26,13 @@ Phase 1 — Dataset Collection & Analysis.
   Notebook 05 was executed against the pinned existing export on 2026-11-18.
   This is one evaluator with text available, not classifier accuracy, MOS, WER
   or human-origin verification. The exact listening date is not established.
-- **Not implemented:** classifier, final thesis dataset splits or application.
+- **Completed:** baseline CNN training, diagnostics and a three-seed
+  duration-weighting comparison on the provisional dataset. Weighting
+  increased mean paired balanced accuracy by 5.33 percentage points in
+  validation and 2.00 in test. It also increased the number of human clips
+  labeled as AI in all three test pairs.
+- **Pending:** the complete Gemini evaluation, final thesis dataset splits
+  and application.
 
 See the [exploration notebook](notebooks/01_dataset_exploration.ipynb),
 [reference metadata audit](reports/common_voice_27_sq_metadata_audit.json),
@@ -36,12 +42,13 @@ See the [exploration notebook](notebooks/01_dataset_exploration.ipynb),
 ## Repository structure
 
 ```text
-notebooks/          Educational exploration and aggregate plots
-scripts/            Metadata audit, candidate preparation and MMS-TTS runs
-tests/              Synthetic-fixture unit tests; no checkpoint inference
+notebooks/          Dataset exploration, CNN experiments and aggregate plots
+scripts/            Dataset audits, TTS generation and reusable CNN code
+tests/              Local unit tests and listening-tool fixtures
 reports/            Reference audit and milestone documentation
 data/raw/           Local Common Voice release (ignored)
 data/interim/       Local candidates, approvals, audio, reviews and cache (ignored)
+runs/               Local checkpoints, training histories and predictions (ignored)
 requirements.txt    Selected dependency pins for the used environment
 PROJECT_STATE.md    Milestones, decisions and remaining work
 ```
@@ -161,7 +168,45 @@ marked matches with the transcript available; this does not prove noise-free or
 clipping-free audio, human origin or objective transcript accuracy.
 Supplied Common Voice splits have speaker imbalance and some
 normalized-text overlap; final leakage-safe evaluation remains to be designed.
-No classifier performance or broader generalization has been measured.
+
+## Baseline CNN experiments
+
+Use the Windows CPU environment described above and start each notebook from a
+fresh project kernel. The provisional baseline contains 500 sentences
+(350 train, 75 validation, 75 test), each with a Common Voice recording and
+one clip each from MMS-TTS and CosyVoice3.
+
+1. Supply the pinned local sentence manifest at
+   `data/interim/provisional_split_1500_001/manifest.jsonl` and the underlying
+   recordings and TTS reports. The synthesis probe and batch entry points are
+   `scripts.run_baseline_tts_probe`, `scripts.run_baseline_mms_tts` and
+   `scripts.supervise_baseline_cosyvoice3`. The CosyVoice3 run also requires its
+   existing local interpreter, model cache and runner recorded in the scripts.
+2. To rebuild the audio manifest from those existing inputs, use
+   `./.venv313/Scripts/python.exe -B -m scripts.build_baseline_audio_manifest`.
+   The builder expects a new output directory. The notebooks verify the pinned
+   `data/interim/baseline_audio_1500_001/audio_manifest.jsonl` by SHA-256.
+3. [06](notebooks/06_baseline_cnn_smoke_test.ipynb) checks the input and training
+   pipeline. [07](notebooks/07_baseline_cnn_training.ipynb) trains the first CPU
+   baseline. [08](notebooks/08_duration_diagnostic.ipynb) examines duration and
+   [09](notebooks/09_mp3_robustness.ipynb) checks one MP3 encoding setting.
+4. [10](notebooks/10_duration_weighted_cnn.ipynb) trains the first weighted
+   model, [11](notebooks/11_duration_weighting_seed_comparison.ipynb) records
+   the three validation pairs, and
+   [12](notebooks/12_duration_weighting_test_evaluation.ipynb) evaluates the six
+   frozen models on the test split.
+
+Notebooks 08–12 refer to specific archived run paths and SHA-256 values.
+To replay the recorded runs, restore their archived inputs at the paths in
+the notebook cells. Training creates fresh run directories. A new experiment
+needs its own run references and provenance. A clone supplies the code and
+saved aggregate outputs. The local manifests, WAVs, checkpoints, histories,
+predictions and Gemini batch tools are supplied separately.
+
+The local Gemini pilot passed author listening review on all six clips. The
+Gemini test batch, used to check a generator absent from training on the
+existing provisional test sentences, is paused at 7/75 WAVs. The resume
+command and progress file are recorded in [project state](PROJECT_STATE.md#gemini-on-the-existing-baseline-test-sentences--2026-12-01).
 
 ## Existing local real-audio review workflow
 
