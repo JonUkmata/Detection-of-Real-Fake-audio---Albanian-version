@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="sq"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vlerësimi i audios · Llafazani</title>
+<style>
+:root{font:16px system-ui,sans-serif;color:#17291f;background:#eff3ed;--green:#184c3b;--line:#cbd8cb}*{box-sizing:border-box}body{margin:0}main{max-width:720px;margin:8vh auto;padding:0 18px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:clamp(1.65rem,5vw,2.3rem);letter-spacing:-.045em;margin:0}progress{width:100%;margin:14px 0 20px;accent-color:var(--green)}section{background:white;border:1px solid var(--line);border-radius:18px;padding:clamp(16px,5vw,32px)}p{line-height:1.5}#sentence{font-size:clamp(1.25rem,4vw,1.6rem);font-weight:600;min-height:2.5em}small,#status{color:#3f5b4c}audio,textarea{width:100%;margin-bottom:12px}textarea{resize:vertical;padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit}button,select{font:inherit;color:inherit;background:white;border:1px solid var(--line);border-radius:8px;padding:9px 12px}button{cursor:pointer}button:hover:not(:disabled){border-color:var(--green);background:#e8f2e9}button:disabled{opacity:.45;cursor:default}button.primary{background:var(--green);color:white}button.primary:hover{background:#24604d;color:white}.scores{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 17px}.scores button[aria-pressed=true]{background:#d9ebdc;border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}#status{min-height:1.5em;margin:10px 0}.hint{font-size:.875rem;color:#3f5b4c}@media(max-width:480px){main{margin-top:4vh}.scores button{padding:8px 3px;font-size:.85rem}}
+</style></head>
+<body><main>
+<header><h1>Piloti i Llafazanit</h1><button id="export" class="primary">Shkarko CSV</button></header>
+<label id="count" for="progress"></label><progress id="progress" max="50"></progress>
+<section aria-label="Klipi për vlerësim">
+<div class="row"><label>Klipi <select id="jump"></select></label><small id="meta"></small></div>
+<p id="sentence"></p>
+<audio id="audio" controls preload="auto"></audio>
+<div class="row"><button id="play">Luaj / ndal</button><label><input type="checkbox" id="autoplay" checked> Luaj klipin pasues</label></div>
+<p class="hint">0 = vështirë për t’u kuptuar · 1 = i kuptueshëm me probleme · 2 = i qartë</p>
+<label for="notes">Shënim opsional</label>
+<textarea id="notes" rows="2" placeholder="Shqiptim, fjalë të munguara, natyrshmëri…"></textarea>
+<div class="scores" aria-label="Vlerësimi"><button data-score="0">0 · Vështirë</button><button data-score="1">1 · Me probleme</button><button data-score="2">2 · I qartë</button></div>
+<div class="row"><button id="prev">← Mbrapa</button><button id="next">Përpara →</button></div>
+<p id="status" role="status"></p>
+<p class="hint">Tastiera: Space për dëgjim, 0–2 për vlerësim e kalim, ← / → për navigim. Shkruaje shënimin para vlerësimit.</p>
+</section></main>
+<script id="clips" type="application/json">[{"pilot_id": "mms-short-001", "voice": "dardan", "text": "Përgatitja e Kuvendit të Aksionarëve.", "file": "wav/01_mms-short-001_dardan.wav", "duration_seconds": "2.746"}, {"pilot_id": "mms-short-002", "voice": "dardan", "text": "Dhe turistët po vijnë.", "file": "wav/02_mms-short-002_dardan.wav", "duration_seconds": "1.505"}, {"pilot_id": "mms-short-003", "voice": "agon", "text": "Ajo këndohet vetëm në gjuhën kurde.", "file": "wav/03_mms-short-003_agon.wav", "duration_seconds": "2.7594583333333333"}, {"pilot_id": "mms-short-004", "voice": "agon", "text": "Shkelja e urdhrave mbrojtës.", "file": "wav/04_mms-short-004_agon.wav", "duration_seconds": "2.115"}, {"pilot_id": "mms-short-005", "voice": "dardan", "text": "Ja se pse.", "file": "wav/05_mms-short-005_dardan.wav", "duration_seconds": "1.11"}, {"pilot_id": "mms-short-006", "voice": "dardan", "text": "Godanca e Epërme", "file": "wav/06_mms-short-006_dardan.wav", "duration_seconds": "1.715"}, {"pilot_id": "mms-short-007", "voice": "agon", "text": "Furnizimi me fotokopje", "file": "wav/07_mms-short-007_agon.wav", "duration_seconds": "2.05"}, {"pilot_id": "mms-short-008", "voice": "agon", "text": "Dëmet nga kafshët e egra.", "file": "wav/08_mms-short-008_agon.wav", "duration_seconds": "1.9"}, {"pilot_id": "mms-short-009", "voice": "dardan", "text": "Shfrytëzimi i njësive në ndërtesë.", "file": "wav/09_mms-short-009_dardan.wav", "duration_seconds": "2.4515"}, {"pilot_id": "mms-short-010", "voice": "agon", "text": "Detyrimet e të papunëve të regjistruar.", "file": "wav/10_mms-short-010_agon.wav", "duration_seconds": "2.6715"}, {"pilot_id": "mms-short-011", "voice": "agon", "text": "Regjistrimi i kontraktuesve dhe furnitorëve.", "file": "wav/11_mms-short-011_agon.wav", "duration_seconds": "3.1084583333333335"}, {"pilot_id": "mms-short-012", "voice": "dardan", "text": "Shkarkimi i nëpunësve civilë.", "file": "wav/12_mms-short-012_dardan.wav", "duration_seconds": "2.065"}, {"pilot_id": "mms-short-013", "voice": "agon", "text": "Zgjedh shërbimin", "file": "wav/13_mms-short-013_agon.wav", "duration_seconds": "1.305"}, {"pilot_id": "mms-short-014", "voice": "agon", "text": "Papua Guineja e Re", "file": "wav/14_mms-short-014_agon.wav", "duration_seconds": "1.575"}, {"pilot_id": "mms-short-015", "voice": "dardan", "text": "Cila është përgjigja juaj?", "file": "wav/15_mms-short-015_dardan.wav", "duration_seconds": "1.705"}, {"pilot_id": "mms-medium-001", "voice": "agon", "text": "Shpenzimet procedurale bien në barrë të mjeteve buxhetore të gjykatës.", "file": "wav/16_mms-medium-001_agon.wav", "duration_seconds": "4.953"}, {"pilot_id": "mms-medium-002", "voice": "dardan", "text": "Hyrja e mjeteve të huaja në territorin e Republikës së Kosovës.", "file": "wav/17_mms-medium-002_dardan.wav", "duration_seconds": "4.423583333333333"}, {"pilot_id": "mms-medium-003", "voice": "dardan", "text": "Zbatimi përshtatshmërisht i legjislacionit për kundërvajtje ndaj të miturit.", "file": "wav/18_mms-medium-003_dardan.wav", "duration_seconds": "5.101625"}, {"pilot_id": "mms-medium-004", "voice": "dardan", "text": "Secila komunë themelon Qendrën për Punë Sociale.", "file": "wav/19_mms-medium-004_dardan.wav", "duration_seconds": "3.520875"}, {"pilot_id": "mms-medium-005", "voice": "dardan", "text": "Opozita i mori me rezervë kritikët, duke akuzuar qeverinë për paaftësi.", "file": "wav/20_mms-medium-005_dardan.wav", "duration_seconds": "5.113541666666666"}, {"pilot_id": "mms-medium-006", "voice": "agon", "text": "Jorgani me therra - therra nuk mbulon, thonë.", "file": "wav/21_mms-medium-006_agon.wav", "duration_seconds": "3.287166666666667"}, {"pilot_id": "mms-medium-007", "voice": "dardan", "text": "Po ashtu kontrata ishte lidhur në formën e caktuar me ligj.", "file": "wav/22_mms-medium-007_dardan.wav", "duration_seconds": "4.121"}, {"pilot_id": "mms-medium-008", "voice": "dardan", "text": "Sulmet e fundit pasuan shpejt incidente të tjera fatale këtë muaj.", "file": "wav/23_mms-medium-008_dardan.wav", "duration_seconds": "4.658083333333333"}, {"pilot_id": "mms-medium-009", "voice": "dardan", "text": "Ky skenar, jo aq pa gjasa, do të destabilizojë rëndë Serbinë.", "file": "wav/24_mms-medium-009_dardan.wav", "duration_seconds": "4.420875"}, {"pilot_id": "mms-medium-010", "voice": "dardan", "text": "A na takon kryetari këtu? Fidan Rekaliu dhe Mirjeta Kalludra.", "file": "wav/25_mms-medium-010_dardan.wav", "duration_seconds": "5.05575"}, {"pilot_id": "mms-medium-011", "voice": "agon", "text": "Fjalën, cilën fjalë, cilën konkretisht edhe për çka?", "file": "wav/26_mms-medium-011_agon.wav", "duration_seconds": "3.6882916666666667"}, {"pilot_id": "mms-medium-012", "voice": "dardan", "text": "Organizimi i ministrisë përfshin ministrinë dhe degët e saj.", "file": "wav/27_mms-medium-012_dardan.wav", "duration_seconds": "4.271333333333334"}, {"pilot_id": "mms-medium-013", "voice": "dardan", "text": "Monitorimi dhe mbikëqyrja e tregut të gazit natyror.", "file": "wav/28_mms-medium-013_dardan.wav", "duration_seconds": "3.753625"}, {"pilot_id": "mms-medium-014", "voice": "agon", "text": "Ky propozim vlen sot nëse vijmë deri tek një marrëveshje eventuale.", "file": "wav/29_mms-medium-014_agon.wav", "duration_seconds": "4.742583333333333"}, {"pilot_id": "mms-medium-015", "voice": "agon", "text": "Fillimi dhe ndërprerja e afateve të parashkrimit të ekzekutimit të dënimit.", "file": "wav/30_mms-medium-015_agon.wav", "duration_seconds": "4.7571666666666665"}, {"pilot_id": "mms-medium-016", "voice": "agon", "text": "Ja, këto janë vetëm thekët e veprave të tij.", "file": "wav/31_mms-medium-016_agon.wav", "duration_seconds": "2.837125"}, {"pilot_id": "mms-medium-017", "voice": "agon", "text": "Mirembajtja higjenike e objekteve te Qendres se Studenteve", "file": "wav/32_mms-medium-017_agon.wav", "duration_seconds": "4.224375"}, {"pilot_id": "mms-medium-018", "voice": "agon", "text": "Dhe Zoti tha: \"Dëgjoni ç’thotë gjykatësi i padrejtë.", "file": "wav/33_mms-medium-018_agon.wav", "duration_seconds": "3.821"}, {"pilot_id": "mms-medium-019", "voice": "agon", "text": "Dhe afatet e përcaktuara në rregullat e zbatueshme të rrjetit.", "file": "wav/34_mms-medium-019_agon.wav", "duration_seconds": "4.203"}, {"pilot_id": "mms-medium-020", "voice": "agon", "text": "Nga të cilët u konfiskua miell, misër.", "file": "wav/35_mms-medium-020_agon.wav", "duration_seconds": "2.770958333333333"}, {"pilot_id": "mms-long-001", "voice": "dardan", "text": "Dhe ata që hëngrën ishin katër mijë burra, pa i numëruar gratë dhe fëmijët.", "file": "wav/36_mms-long-001_dardan.wav", "duration_seconds": "4.72125"}, {"pilot_id": "mms-long-002", "voice": "dardan", "text": "Pretendimet e tij janë të vërteta, sepse kane pasur takim në Podujevë.", "file": "wav/37_mms-long-002_dardan.wav", "duration_seconds": "4.583708333333333"}, {"pilot_id": "mms-long-003", "voice": "dardan", "text": "Këshilli Prokurorial i Kosovës dhe Këshilli Gjyqësor i Kosovës janë kompetent për të përcaktuar.", "file": "wav/38_mms-long-003_dardan.wav", "duration_seconds": "6.259625"}, {"pilot_id": "mms-long-004", "voice": "dardan", "text": "Sepse unë nuk erdha për të thirrur në pendim të drejtët, por mëkatarët\".", "file": "wav/39_mms-long-004_dardan.wav", "duration_seconds": "4.326625"}, {"pilot_id": "mms-long-005", "voice": "dardan", "text": "Sallat e leximit që dikur ishin të mbushura me lexues kanë mbetur bosh.", "file": "wav/40_mms-long-005_dardan.wav", "duration_seconds": "4.621125"}, {"pilot_id": "mms-long-006", "voice": "dardan", "text": "Ministria duhet të informoj komunat në të cilat shtrihen vendgjuetitë e themeluara private.", "file": "wav/41_mms-long-006_dardan.wav", "duration_seconds": "6.0473333333333334"}, {"pilot_id": "mms-long-007", "voice": "agon", "text": "Për më tepër, këtë praktikë si diskriminuese e kanë cilësuar edhe Rezolutat.", "file": "wav/42_mms-long-007_agon.wav", "duration_seconds": "5.332791666666667"}, {"pilot_id": "mms-long-008", "voice": "agon", "text": "I akuzuari ka vërtetuar se kështu ka deklaruar se anija është e vërtetë.", "file": "wav/43_mms-long-008_agon.wav", "duration_seconds": "4.988083333333333"}, {"pilot_id": "mms-long-009", "voice": "dardan", "text": "Të nesërmen motra së bashku me bashkëshortin dhe fëmijët janë nisur për Austri.", "file": "wav/44_mms-long-009_dardan.wav", "duration_seconds": "5.321375"}, {"pilot_id": "mms-long-010", "voice": "agon", "text": "Burri i saj nderohet te porta, kur ulet bashkë me pleqtë e vendit.", "file": "wav/45_mms-long-010_agon.wav", "duration_seconds": "4.076625"}, {"pilot_id": "mms-long-011", "voice": "dardan", "text": "Atëherë ata u nisën dhe përshkuan fshatrat duke përhapur ungjillin dhe duke shëruar kudo.", "file": "wav/46_mms-long-011_dardan.wav", "duration_seconds": "5.808583333333333"}, {"pilot_id": "mms-long-012", "voice": "agon", "text": "Sipas ankesës, aktakuza do të duhej të hedhej në mungesë të provave.", "file": "wav/47_mms-long-012_agon.wav", "duration_seconds": "4.646083333333333"}, {"pilot_id": "mms-long-013", "voice": "agon", "text": "Ka shkrepur një herë në drejtim të axhë por në drejtim të këmbëve.", "file": "wav/48_mms-long-013_agon.wav", "duration_seconds": "3.8624583333333335"}, {"pilot_id": "mms-long-014", "voice": "agon", "text": "Kërkesa për urdhër mbrojtje të përkohshme emergjente mund t'i paraqitet Policisë së Kosovës.", "file": "wav/49_mms-long-014_agon.wav", "duration_seconds": "6.011"}, {"pilot_id": "mms-long-015", "voice": "agon", "text": "Dhe deri sa vetura \"Mercedes\" ka qenë e ndalur, ai ka ardhur.", "file": "wav/50_mms-long-015_agon.wav", "duration_seconds": "3.8557916666666667"}]</script>
+<script>
+'use strict';
+const clips = JSON.parse(document.querySelector('#clips').textContent);
+const $ = id => document.getElementById(id);
+const key = 'llafazani-review-2026-12-07';
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch {}
+const ratings = saved.ratings || {};
+let index = Number.isInteger(saved.index) && clips[saved.index] ? saved.index : 0;
+$('autoplay').checked = saved.autoplay !== false;
+const audio = $('audio');
+const scores = [...document.querySelectorAll('[data-score]')];
+const entry = () => ratings[clips[index].pilot_id] ||= {};
+function persist() {
+  try { localStorage.setItem(key, JSON.stringify({ratings,index,autoplay:$('autoplay').checked})); }
+  catch { $('status').textContent = 'Ruajtja në shfletues nuk është në dispozicion. Shkarko CSV para mbylljes.'; }
+}
+function update() {
+  const count = clips.filter(c => Number.isInteger(ratings[c.pilot_id]?.score)).length;
+  $('progress').value = count;
+  $('count').textContent = count + ' / ' + clips.length + ' të vlerësuara';
+  for (const button of scores) button.setAttribute('aria-pressed', Number(button.dataset.score) === ratings[clips[index].pilot_id]?.score);
+  $('prev').disabled = index === 0;
+  $('next').disabled = index === clips.length - 1;
+  return count;
+}
+function show() {
+  const clip = clips[index];
+  $('jump').value = index;
+  $('meta').textContent = clip.voice + ' · ' + clip.pilot_id + ' · ' + Number(clip.duration_seconds).toFixed(2) + ' s';
+  $('sentence').textContent = clip.text;
+  $('notes').value = ratings[clip.pilot_id]?.note || '';
+  audio.src = '../data/interim/llafazani_listening_review/' + clip.file;
+  update();
+}
+function play() { audio.play().catch(() => { if (audio.error) $('status').textContent = 'Klipi nuk u hap. Kontrollo dosjen e WAV-eve sipas README.md.'; }); }
+function toggle() { if (audio.paused) play(); else audio.pause(); }
+function go(target, autoplay = true) {
+  if (!clips[target] || target === index) return;
+  index = target;
+  show();
+  persist();
+  if (autoplay && $('autoplay').checked) play();
+}
+function rate(score) {
+  entry().score = score;
+  const count = update();
+  $('status').textContent = 'U regjistrua ' + score + '/2 për ' + clips[index].pilot_id + '.';
+  if (count === clips.length) {
+    audio.pause();
+    $('status').textContent = 'I ke vlerësuar të 50 klipet. Shkarko CSV.';
+  } else {
+    const next = clips.findIndex((clip, i) => i > index && !Number.isInteger(ratings[clip.pilot_id]?.score));
+    const first = clips.findIndex(clip => !Number.isInteger(ratings[clip.pilot_id]?.score));
+    go(next < 0 ? first : next);
+  }
+  persist();
+}
+clips.forEach((clip, i) => $('jump').add(new Option((i+1) + ' · ' + clip.pilot_id, i)));
+$('jump').onchange = event => go(Number(event.target.value));
+$('prev').onclick = () => go(index - 1);
+$('next').onclick = () => go(index + 1);
+$('play').onclick = toggle;
+$('autoplay').onchange = persist;
+$('notes').oninput = event => { entry().note = event.target.value; persist(); };
+for (const button of scores) button.onclick = () => rate(Number(button.dataset.score));
+document.addEventListener('keydown', event => {
+  if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.target.closest('input,textarea,select,audio')) return;
+  if (/^[0-2]$/.test(event.key)) rate(Number(event.key));
+  else if (event.code === 'Space' && !event.target.closest('button')) toggle();
+  else if (event.key === 'ArrowLeft') go(index - 1);
+  else if (event.key === 'ArrowRight') go(index + 1);
+  else return;
+  event.preventDefault();
+});
+$('export').onclick = () => {
+  const columns = ['index','pilot_id','voice','text','file','intelligibility_0_2','notes'];
+  const rows = clips.map((c,i) => [i+1,c.pilot_id,c.voice,c.text,c.file,ratings[c.pilot_id]?.score ?? '',ratings[c.pilot_id]?.note ?? '']);
+  const encode = value => '"' + String(value).replaceAll('"','""') + '"';
+  const csv = [columns,...rows].map(row => row.map(encode).join(',')).join('\r\n');
+  const url = URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'llafazani-vleresimet.csv';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+};
+show();
+</script></body></html>

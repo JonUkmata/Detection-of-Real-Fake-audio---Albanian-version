@@ -30,6 +30,7 @@ Thumbs.db
 data/raw/
 data/interim/
 data/processed/
+llafazani-vleresimet*.csv
 
 # Local environment inventories and resolver reports may contain machine paths
 reports/environment/

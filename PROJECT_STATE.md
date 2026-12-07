@@ -1,7 +1,7 @@
 
 # Project State — Albanian Real/Fake Audio Detection
 
-Last Updated: 2026-12-01
+Last Updated: 2026-12-07
 
 ## Project Overview
 
@@ -1226,6 +1226,85 @@ See [Experiments](../thesis-notes/experiments%286%29%20%281%29.md#baseline-durat
   in Implementation, paired metrics and false alarms in Results, and
   shared-split, source and generalization limitations in Discussion.
 
+## Llafazani pilot listening page — 2026-12-07
+
+- Integrated the original `index.html` from
+  `Llafazani-website-vleresimi.zip` as
+  [scripts/llafazani_listening_review.html](scripts/llafazani_listening_review.html).
+  Open that file directly from disk in Chrome using the same path and browser
+  profile when resuming. See [opening instructions](README.md#dëgjimi-i-pilotit-llafazani).
+- The original WAVs are under `data/interim/llafazani_listening_review/wav/`.
+  All 50 matched the ZIP by SHA-256, with 25 Agon and 25 Dardan. The
+  embedded clip list retained the original IDs, texts and order. Git ignores
+  the audio folder and the `llafazani-vleresimet*.csv` exports.
+- In an isolated Chrome profile with HTTP and HTTPS blocked for the page,
+  all 50 WAVs loaded. Playback and pause worked from the button and Space.
+  Test ratings 0–2 advanced to the next clip and triggered autoplay.
+  The current clip, ratings and notes survived a browser restart. The
+  CSV export contained all 50 rows in order and preserved scores, blanks,
+  accents, quotation marks and line breaks in notes.
+- Both regression tests passed for the original clip manifest and all 50
+  relative WAV URLs. `git check-ignore` confirmed all WAVs and the CSV names
+  checked inside and outside the pilot folder.
+- The interface verification used trial ratings in an isolated profile.
+  The author's completed review is recorded below.
+
+## Llafazani pilot closure — 2026-12-07
+
+- The author completed listening and accepted Llafazani for the thesis dataset
+  with both Agon and Dardan. The verified export contains 50 unique pilot IDs
+  in manifest order. All 50 received 2/2 for intelligibility, with 25 Agon,
+  25 Dardan and no notes. The author heard the two voices as nearly identical.
+  This is one listener's subjective observation. The ratings measure
+  intelligibility, and the pilot contains no acoustic comparison.
+- The original CSV was preserved byte for byte at
+  `data/interim/llafazani_listening_review/llafazani-vleresimet.csv`.
+  SHA-256 `2a8991902b7cd927ab278a9a2117e978c7f84d7e3020ae9508cf34e12e798ae7`.
+  The [offline review page](scripts/llafazani_listening_review.html) uses the
+  original pilot list. The local WAVs in
+  `data/interim/llafazani_listening_review/wav/` match all 50 members of the
+  source ZIP by SHA-256. See the [opening instructions](README.md#dëgjimi-i-pilotit-llafazani).
+- All 50 pilot texts match the v1 source texts exactly and map to distinct
+  Common Voice IDs in train. The WAV voice labels match the filenames and
+  pilot list. The model revision, synthesis parameters and settings behind the
+  two voice labels still need provenance verification. A WAV counts toward the
+  Llafazani quota only after its source, configuration, voice and SHA-256
+  are verified against the approved generation setup.
+
+## Thesis dataset design — 2026-12-07
+
+The local v1 source is `data/manifests/final_split_5000_v1.jsonl` with SHA-256
+`97c66b7755eef65b8ad4b5b9865c68c270de786f63e475b4b927204ecff7e896`.
+It has 5,000 unique Common Voice IDs and normalized texts
+(4,000 train, 500 validation, 500 test). The target is 4,500 real–AI pairs.
+Each pair shares one text and split. MMS-TTS, CosyVoice3 and Llafazani each
+receive a disjoint set of 1,500 sentences. The remaining 500 stay undecided.
+
+| Allocation | Train | Validation | Test | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Each generator | 1,200 | 150 | 150 | 1,500 |
+| Three generators | 3,600 | 450 | 450 | 4,500 |
+| Undecided | 400 | 50 | 50 | 500 |
+
+Select within the fixed v1 splits with a documented seed and balance sentence
+length across generator groups. Reserve the 50 Llafazani pilot sentences in
+train. The Llafazani target is 750 Agon and 750 Dardan clips. Existing
+MMS-TTS and CosyVoice3 WAV candidates shared by both sources do not constitute
+assignments.
+
+**Historical exposure.** The baseline manifest intersects v1 test at 19
+historical train IDs, 4 historical validation IDs and 75 historical test IDs.
+The provisional test was already evaluated. Audit the eventual test IDs
+against historical training and model or threshold selection inputs, and
+record prior evaluation exposure before describing any test set as untouched.
+
+**Next step for this dataset.** Select and verify the disjoint ID assignments,
+including split quotas, pilot reservation and length balance. Pin the
+Llafazani model and both voice configurations, decide which pilot WAVs meet
+the reuse criteria and prepare a batch runner that verifies completed files
+before skipping them on resume. The design is recorded. ID lists and new
+audio are pending.
+
 ## Current Task
 
 The provisional baseline CNN milestone is complete through Notebook 12.
@@ -1234,6 +1313,9 @@ recall report. The final thesis split and generator-independent evaluation
 remain open.
 
 ## Return Point
+
+For the thesis dataset, follow the
+[Llafazani and allocation handoff](#thesis-dataset-design--2026-12-07).
 
 Start the next conversation with the baseline CNN closure and the Gemini
 batch progress. Use the existing Gemini run and the six frozen Notebook 12

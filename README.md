@@ -270,6 +270,21 @@ same basename and the columns `text_id,rating,notes`. Both review files are
 local and Git-ignored. The server serves existing artifacts and can be
 stopped with **Ctrl+C**.
 
+## Dëgjimi i pilotit Llafazani
+
+Hap [faqen lokale](scripts/llafazani_listening_review.html) nga disku në Chrome.
+Faqja punon offline. Në një kopje të re të repos, nxirr dosjen `wav/` nga
+`Llafazani-website-vleresimi.zip` te
+`data/interim/llafazani_listening_review/wav/`, duke ruajtur emrat e skedarëve.
+
+Përdor **Space** për të luajtur ose ndalur audion dhe **0–2** për të vlerësuar
+kuptueshmërinë. Vlerësimi të çon te klipi pasues i pavlerësuar. Shënimi
+ruhet gjatë shkrimit. Për të vazhduar, rihap të njëjtin skedar me të njëjtin
+profil të shfletuesit. Progresi nga faqja e hapur më parë në një shteg tjetër
+ruhet në atë shteg. **Shkarko CSV** eksporton listën e pilotit me vlerësimet
+dhe shënimet e deritanishme. Mund ta ruash eksportin te
+`data/interim/llafazani_listening_review/`.
+
 ## Sources, licensing and local-only artifacts
 
 - **Dataset:** [Mozilla Common Voice](https://commonvoice.mozilla.org/en/datasets),
