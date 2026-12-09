@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="sq">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Piloti Gemini TTS · Dëgjimi</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #18293d; background: #f3f6f8; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header, main { max-width: 88rem; margin: auto; padding: 1.25rem clamp(1rem, 3vw, 2.5rem); }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: 1.75rem; }
+    h2 { font-size: 1.13rem; margin-bottom: .8rem; }
+    h3 { font-size: 1rem; }
+    #progress, .pending, .status { color: #445a70; font-size: .9rem; }
+    section { background: white; border: 1px solid #dbe5ec; border-radius: .75rem; padding: 1rem; margin-bottom: 1rem; }
+    .voices { display: grid; grid-template-columns: repeat(5, minmax(10.5rem, 1fr)); gap: .6rem; overflow-x: auto; }
+    article { padding: .75rem; border: 1px solid #ccdce7; border-radius: .5rem; background: #f8fbfc; min-width: 0; }
+    audio { width: 100%; margin: .45rem 0; height: 2.5rem; }
+    label { display: block; font-size: .875rem; margin: .45rem 0; }
+    select, textarea, button { font: inherit; color: inherit; border: 1px solid #94aabd; border-radius: .35rem; padding: .35rem; }
+    select, textarea { display: block; width: 100%; background: white; }
+    textarea { resize: vertical; }
+    button { padding: .5rem .8rem; background: #e3f2f3; cursor: pointer; }
+    button:disabled { opacity: .55; cursor: default; }
+    :focus-visible { outline: 2px solid #167181; outline-offset: 2px; }
+    #error { color: #8f2735; }
+  </style>
+</head>
+<body>
+  <header>
+    <div><h1>Piloti Gemini TTS</h1><p id="progress" role="status"></p></div>
+    <label><input id="unrated" type="checkbox"> Të pavlerësuara</label>
+    <button id="export" type="button" disabled>Eksporto CSV</button>
+    <p id="error" role="alert"></p>
+  </header>
+  <main id="sentences"></main>
+  <script id="pilot" type="application/json">__PILOT_DATA__</script>
+  <script>
+    "use strict";
+    const pilot = JSON.parse(document.querySelector("#pilot").textContent);
+    const storageKey = "gemini-multivoice-" + pilot.config_sha256;
+    const error = document.querySelector("#error");
+    const download = document.querySelector("#export");
+    const planned = pilot.sentences.flatMap(sentence => sentence.clips);
+    const available = planned.filter(clip => clip.audio);
+    const unrated = document.querySelector("#unrated");
+    const cards = new Map();
+    let ratings = { ...pilot.ratings };
+    const isComplete = rating => ["0", "1", "2"].includes(rating?.pronunciation) &&
+      ["po", "jo", "e paqartë"].includes(rating?.match);
+    let storageBlocked = false;
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
+      if (!saved || Array.isArray(saved) || typeof saved !== "object") throw new Error("Invalid progress");
+      for (const [key, rating] of Object.entries(saved)) {
+        const archived = ratings[key];
+        ratings[key] = isComplete(archived) && !isComplete(rating)
+          ? { ...archived, note: rating?.note || archived.note }
+          : rating;
+      }
+    } catch {
+      storageBlocked = true;
+      error.textContent = "Progresi lokal nuk lexohet. Eksporto vlerësimet e kësaj seance para se të mbyllësh faqen.";
+    }
+    const entryKey = clip => clip.id + ":" + clip.sha256;
+
+    function updateProgress() {
+      const count = available.filter(clip => isComplete(ratings[entryKey(clip)])).length;
+      document.querySelector("#progress").textContent =
+        count + "/" + available.length + " të vlerësuara · " + available.length + "/" + planned.length + " klipe gati";
+      download.disabled = !available.some(clip => Object.hasOwn(ratings, entryKey(clip)));
+    }
+
+    function filterClips() {
+      for (const [clip, card] of cards) {
+        card.hidden = unrated.checked && (!clip.audio || isComplete(ratings[entryKey(clip)]));
+        if (card.hidden) card.querySelector("audio")?.pause();
+      }
+      for (const section of document.querySelectorAll("main section")) {
+        section.hidden = !section.querySelector("article:not([hidden])");
+      }
+    }
+
+    function save(clip, rating) {
+      ratings[entryKey(clip)] = rating;
+      if (!storageBlocked) {
+        try { localStorage.setItem(storageKey, JSON.stringify(ratings)); }
+        catch {
+          storageBlocked = true;
+          error.textContent = "Progresi lokal nuk u ruajt. Eksporto CSV para se të mbyllësh faqen.";
+        }
+      }
+      updateProgress();
+    }
+
+    function addField(parent, tag, name, value, options) {
+      const label = document.createElement("label");
+      label.textContent = name;
+      const input = document.createElement(tag);
+      if (options) for (const [key, caption] of options) input.add(new Option(caption, key));
+      input.value = typeof value === "string" ? value : "";
+      label.append(input);
+      parent.append(label);
+      return input;
+    }
+
+    for (const sentence of pilot.sentences) {
+      const section = document.createElement("section");
+      const heading = document.createElement("h2");
+      heading.textContent = sentence.text;
+      section.append(heading);
+      const voices = document.createElement("div");
+      voices.className = "voices";
+      section.append(voices);
+      for (const clip of sentence.clips) {
+        const card = document.createElement("article");
+        card.dataset.clip = clip.id;
+        cards.set(clip, card);
+        const title = document.createElement("h3");
+        title.textContent = clip.voice;
+        card.append(title);
+        voices.append(card);
+        if (!clip.audio) {
+          const pending = document.createElement("p");
+          pending.className = "pending";
+          pending.textContent = "Klipi nuk është në dispozicion.";
+          card.append(pending);
+          continue;
+        }
+        const player = document.createElement("audio");
+        player.controls = true;
+        player.preload = "none";
+        player.src = clip.audio;
+        player.setAttribute("aria-label", sentence.id + " · " + clip.voice);
+        player.addEventListener("play", () => {
+          for (const other of document.querySelectorAll("audio")) if (other !== player) other.pause();
+        });
+        card.append(player);
+        const saved = ratings[entryKey(clip)] || {};
+        const pronunciation = addField(card, "select", "Shqiptimi", saved.pronunciation,
+          [["", "Zgjidh"], ["0", "0 — i vështirë"], ["1", "1 — me gabime"], ["2", "2 — i qartë"]]);
+        const match = addField(card, "select", "Përputhja me tekstin", saved.match,
+          [["", "Zgjidh"], ["po", "Po"], ["jo", "Jo"], ["e paqartë", "E paqartë"]]);
+        const note = addField(card, "textarea", "Shënim opsional", saved.note);
+        note.rows = 3;
+        note.placeholder = "Natyrshmëria ose dallimi mes zërave";
+        const status = document.createElement("p");
+        status.className = "status";
+        status.textContent = isComplete(saved) ? "Vlerësuar" : "";
+        card.append(status);
+        for (const field of [pronunciation, match, note]) field.addEventListener("input", () => {
+          const rating = { pronunciation: pronunciation.value, match: match.value, note: note.value };
+          save(clip, rating);
+          status.textContent = isComplete(rating) ? "Vlerësuar" : "Vlerësim i pjesshëm";
+        });
+        card.addEventListener("focusout", event => {
+          if (!card.contains(event.relatedTarget) && unrated.checked) filterClips();
+        });
+      }
+      document.querySelector("#sentences").append(section);
+    }
+
+    unrated.addEventListener("change", filterClips);
+    download.addEventListener("click", () => {
+      const columns = ["sentence_id", "voice", "text", "pronunciation_0_2", "text_match", "note", "wav_sha256"];
+      const rows = [columns];
+      for (const sentence of pilot.sentences) for (const clip of sentence.clips) {
+        if (!clip.audio) continue;
+        const rating = ratings[entryKey(clip)];
+        if (rating) rows.push([sentence.id, clip.voice, sentence.text, rating.pronunciation ?? "",
+          rating.match ?? "", rating.note ?? "", clip.sha256]);
+      }
+      const csv = rows.map(row => row.map(value => '"' + String(value).replaceAll('"', '""') + '"').join(",")).join("\r\n");
+      const url = URL.createObjectURL(new Blob(["\uFEFF", csv, "\r\n"], { type: "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = planned.length > 20 ? "gemini-multivoice-zgjerim-vleresime.csv" : "gemini-multivoice-vleresime.csv";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    updateProgress();
+  </script>
+</body>
+</html>

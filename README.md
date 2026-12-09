@@ -32,8 +32,10 @@ milestones are listed below.
   increased mean paired balanced accuracy by 5.33 percentage points in
   validation and 2.00 in test. It also increased the number of human clips
   labeled as AI in all three test pairs.
-- **Pending:** full-batch listening, final v1 test evaluation, the Gemini
-  listening pilot with five voices and the application.
+- **Completed:** the Gemini listening pilot with 80 WAVs from 25 voices
+  and an exploratory recall check on the three frozen v1 masked CNNs.
+- **In progress:** the 1,350-clip Gemini train batch with 30 approved voices.
+  Full-batch listening, final v1 test evaluation and the application remain open.
 
 See the [exploration notebook](notebooks/01_dataset_exploration.ipynb),
 [reference metadata audit](reports/common_voice_27_sq_metadata_audit.json),
@@ -94,6 +96,36 @@ missing, register the installed ipykernel as described in the
 
 Select that kernel for the notebook and check its first runtime output. The
 requirements include the kernel components, not a Jupyter Notebook/Lab server.
+
+## Local API credentials
+
+Create the root `.env` once, then fill in the variables for the services
+you plan to use. The project ignores local environment files.
+
+```powershell
+if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -Destination .env }
+```
+
+| Service | Variable | Local caller |
+| --- | --- | --- |
+| Gemini Developer API | `GEMINI_API_KEY` for current workflows. The historical scripts also accept `GOOGLE_API_KEY`. | `scripts.run_gemini_multivoice_pilot`, `scripts.run_gemini_train_batch` and the archived callers under `data/interim/` |
+| Hugging Face Space | `HF_TOKEN` for remote synthesis | `data/interim/cosyvoice3_albanian_pilot/resume_batch.py`. Its `--check-local` mode works without authentication. |
+
+The shared [credential loader](scripts/api_credentials.py) checks non-empty
+process variables first, then the root `.env`. For Gemini it checks
+`GEMINI_API_KEY` before `GOOGLE_API_KEY` within each source. The file uses
+UTF-8 and one assignment per line. Single or double quotes can protect
+special characters such as `#`. The loader treats values as text.
+
+For a new API, add its variable with an empty value to `.env.example` and
+document which script uses it. Read the credential with
+`require_api_key("SERVICE_API_KEY")` before the first request. Store the
+actual value in the process environment or local `.env`. Error messages
+should identify the variable by name and omit its value.
+
+Azure Speech and Zani remain candidates. The local model runners use their
+existing model files or caches. The archived API callers under
+`data/interim/` also require their original local inputs.
 
 ## Local inputs and commands
 
@@ -233,8 +265,8 @@ predictions and Gemini batch tools are supplied separately.
 
 The historical Gemini Kore pilot passed author listening review on all six
 clips, and the follow-up on the provisional test sentences reached 7/75 WAVs.
-The [separate listening pilot plan](PROJECT_STATE.md#gemini-multi-voice-pilot-restart)
-uses five voices with four shared sentences outside v1.
+The [separate multi-voice listening pilot](PROJECT_STATE.md#gemini-multi-voice-pilot-restart)
+and its extension use four Albanian sentences outside v1.
 
 ## Existing local real-audio review workflow
 
@@ -378,5 +410,27 @@ include validation-only model and threshold selection, fixed-threshold
 padding replays and references to the local evidence.
 
 Full-batch listening and final v1 test evaluation are pending. The
-[Gemini multi-voice restart point](PROJECT_STATE.md#gemini-multi-voice-pilot-restart)
-records the proposed next experiment.
+[Gemini train-batch record](PROJECT_STATE.md#gemini-train-batch--2026-12-09)
+records the frozen plan and the current audit status.
+
+## Gemini listening pilot and train batch
+
+The [pilot runner](scripts/run_gemini_multivoice_pilot.py) builds the
+local review page at `data/interim/gemini_multivoice_pilot_001/index.html`.
+With the archived pilot inputs in place, run it with `extend-prepare` to
+rebuild the combined review offline. The [recall check](scripts/evaluate_masked_cnn_gemini_pilot.py)
+uses the 80 verified pilot WAVs and original checkpoints for seeds 42–44.
+The local CSV reports recall for the 75 shared-sentence clips as well as
+for the full AI-only pilot.
+
+The [train runner](scripts/run_gemini_train_batch.py) verifies the pinned
+v1 and pilot reports and freezes the train assignment before requesting
+audio. Restore those local inputs and the Common Voice files to rebuild
+the plan. For a new run, `prepare` writes the manifest and its SHA-256.
+`run --budget-usd` takes the confirmed available Prepay amount, verifies
+existing files before skipping them and follows the provider's retry
+deadline. Confirm auto-reload is off before running. When the local job
+is active, read `data/interim/gemini_train_001/summary.json` for progress.
+The `audit` mode rechecks the published WAVs offline after the worker has
+stopped. Keep the credential file, audio, request logs and author ratings
+local.

@@ -15,7 +15,7 @@ The entries below also preserve the provisional baseline and pilot history.
 | v1 dataset | 5,000 Common Voice sentences split 4,000/500/500. Each of MMS-TTS, CosyVoice3 and Llafazani has 1,200 assigned train and 150 assigned validation IDs and verified WAVs. | The 500 v1 test IDs have no generator assignments. Full-batch listening is pending for all three generators. |
 | v1 CNN | 7,200 train and 900 validation clips. Across seeds 42–44, masked pooling improved validation balanced accuracy by 12.04 percentage points on average (sample SD 7.35). | Checkpoints and thresholds were selected in validation. Final v1 test evaluation is pending. |
 | Historical baseline CNN | Notebook 12 fixes six provisional checkpoints for seeds 42–44. Mean paired balanced accuracy gains from duration weighting were +5.33 pp in validation and +2.00 pp in the older test. | The provisional test overlaps the v1 test pool. See the v1 exposure audit below. |
-| Gemini | The local quality review contains 13 historical Kore WAVs, six pilot clips and seven from the older 75-sentence batch. | The next milestone is a separate multi-voice listening pilot. See the [restart point](#gemini-multi-voice-pilot-restart). |
+| Gemini | The author listened to all 80 pilot WAVs from 25 voices and reported no errors. For the train batch, the author approved all 30 voices. | See the [train batch](#gemini-train-batch--2026-12-09) for generation and audit status. |
 | Possible new sources | Local TikTok material is available for exploratory review. Zani and Azure remain candidate sources. | Confirm provenance, permitted use, labels and a protocol before using external material in an evaluation. |
 
 See the [v1 workflow](README.md#v1-train-and-validation-workflow) for code,
@@ -1541,19 +1541,88 @@ events. The manifest, log and WAVs are Git-ignored.
 ```
 
 <a id="gemini-multi-voice-pilot-restart"></a>
-## Gemini multi-voice pilot restart — 2026-12-09
+## Gemini multi-voice listening pilot — 2026-12-09
 
-The author confirmed a **US$5 Prepay** payment. The planned listening pilot
-uses five Gemini voices and the same four Albanian sentences outside the
-v1 manifest. Keep delivery settings fixed for all 20 planned clips and
-compare intelligibility and text agreement by listening. The decision on
-generating 1,350 clips follows the listening review. The existing Kore
-recordings and the older 7/75 detector experiment remain historical evidence
-under their own protocol.
+The author confirmed a **US$5 Prepay** payment. The listening pilot
+generated 20 clips with `gemini-3.8-flash-lite-tts` on the v1beta
+Interactions API. Each of Kore, Puck, Charon, Aoede and Algenib read
+the same four Albanian sentences with the fixed delivery instruction.
+All four original sentences stayed unchanged after the normalized
+comparison against the 5,000 v1 texts. The Kore probe passed decoding
+and was reused as the first clip of the 20. The run made 20 requests.
 
-The multi-voice pilot is pending. This closure made zero Gemini API calls and
-ran zero final-test inference. Keep credentials and payment details out of
-the repository.
+All 20 WAVs passed decoding and independent SHA-256 verification as
+24 kHz mono PCM16. The total duration is 57.03 s. Gemini reported 370
+text input tokens and 1,435 audio output tokens. At standard paid rates
+of US$0.50 and US$6.00 per million tokens, respectively, the estimated
+cost is **US$0.008795**. [Gemini API pricing](https://aistudio.google.com/docs/pricing#gemini-3.8-flash-lite-tts).
+
+The [local listening page](data/interim/gemini_multivoice_pilot_001/index.html)
+groups the five voices by sentence. It saves pronunciation scores, text
+agreement and optional notes in the browser profile and exports a CSV
+with sentence IDs and voices. A fresh Chrome profile verified playback,
+progress after reload and CSV contents. The author ratings and follow-up
+are recorded below. The older Kore and 7/75 detector experiments remain
+historical evidence under their own protocols. This pilot made zero
+test-set inference calls.
+
+The [original summary](data/interim/gemini_multivoice_pilot_001/summary.json)
+records usage, estimated cost and per-clip hashes. The frozen configuration,
+progress log, WAV files and listening artifacts are local and Git-ignored.
+
+### Extension and listening status — 2026-12-09
+
+The author listened to all 20 original clips and reported no errors. The
+[original ratings CSV](data/interim/gemini_multivoice_pilot_001/gemini-multivoice-vleresime.csv)
+records pronunciation 2/2 and text match “po” for each, with optional notes blank.
+
+The extension added 60 verified WAVs, three for each of the 20 additional
+voices, using exactly `gemini-listen-01`, `gemini-listen-03` and
+`gemini-listen-04` with the original model and delivery instruction. All
+60 new clips passed independent WAV decoding and SHA-256 verification.
+The original 20 WAVs, configuration, report, request log and author CSV
+matched their saved hashes. The combined listening page imports the
+original ratings and offers a “Të pavlerësuara” filter.
+
+Gemini reported 1,200 text input tokens and 4,545 audio output tokens for
+the extension. The estimated standard paid cost was **US$0.027870**.
+One request returned HTTP 429. The run resumed after the indicated wait
+at a lower request rate and verified all 60 clips. See the
+[extension report](data/interim/gemini_multivoice_pilot_001/extension_001/summary.json)
+and [request log](data/interim/gemini_multivoice_pilot_001/extension_001/progress.jsonl).
+The author also listened to all 60 extension clips and reported no
+errors. The [combined author CSV](data/interim/gemini_multivoice_pilot_001/gemini-multivoice-zgjerim-vleresime-autori.csv)
+records pronunciation 2/2 and text match “po” for all 80 clips. The
+listening page imports those ratings, and the original 20-row CSV is
+retained. These are the author's listening judgments. The later
+[train batch approval](#gemini-train-batch--2026-12-09) includes 30 voices.
+
+### Exploratory masked CNN check on the Gemini pilot — 2026-12-09
+
+The three frozen v1 masked CNNs scored all 80 verified Gemini WAVs using
+their original 16 kHz log-Mel preprocessing, 1,337-frame inputs, masks
+and thresholds selected on validation. The 75-clip shared-sentence subset
+covers `gemini-listen-01`, `gemini-listen-03` and `gemini-listen-04`
+with one rendition per sentence for each of the 25 voices.
+
+| Seed | Epoch | Original threshold | All Gemini clips detected | Shared sentences detected |
+| --- | ---: | ---: | ---: | ---: |
+| 42 | 6 | 0.5026289727108639 | 80/80 (100%) | 75/75 (100%) |
+| 43 | 7 | 0.5484692578868762 | 80/80 (100%) | 75/75 (100%) |
+| 44 | 7 | 0.6505839189001069 | 80/80 (100%) | 75/75 (100%) |
+
+For each seed, Kore, Puck, Charon, Aoede and Algenib each scored 4/4
+overall. Each of the 20 extension voices scored 3/3 overall. On the
+shared sentences every voice scored 3/3 for every seed. These are
+recall results on a small AI-only listening pilot. Human-audio false
+positives and performance on a broader Gemini sample remain unmeasured
+by this check. No retraining, threshold selection, synthesis or v1 test
+evaluation was performed.
+
+The [summary](runs/v1_cnn_masked_seed_comparison/gemini_pilot_evaluation/summary.json),
+[per-voice counts](runs/v1_cnn_masked_seed_comparison/gemini_pilot_evaluation/recall_by_voice.csv)
+and [240 per-clip predictions](runs/v1_cnn_masked_seed_comparison/gemini_pilot_evaluation/predictions.csv)
+are local and Git-ignored.
 
 ## Open Questions
 
@@ -1954,3 +2023,41 @@ the saved results. All 18 targeted unit tests passed.
 - [Aggregate report with seed-42 references and paired statistics](runs/v1_cnn_masked_seed_comparison/summary.json).
 - Seed 43 [paired report](runs/v1_cnn_masked_seed_comparison/seed_43/comparison.json), [baseline checkpoint](runs/v1_cnn_masked_seed_comparison/seed_43/baseline/run_k8ztog9g/checkpoint.pt), [masked checkpoint](runs/v1_cnn_masked_seed_comparison/seed_43/masked/run_zx6056s5/checkpoint.pt), [baseline per-clip replay](runs/v1_cnn_masked_seed_comparison/seed_43/baseline_padding.csv) and [masked per-clip replay](runs/v1_cnn_masked_seed_comparison/seed_43/masked_padding.csv).
 - Seed 44 [paired report](runs/v1_cnn_masked_seed_comparison/seed_44/comparison.json), [baseline checkpoint](runs/v1_cnn_masked_seed_comparison/seed_44/baseline/run_vo82cioc/checkpoint.pt), [masked checkpoint](runs/v1_cnn_masked_seed_comparison/seed_44/masked/run_y6txky25/checkpoint.pt), [baseline per-clip replay](runs/v1_cnn_masked_seed_comparison/seed_44/baseline_padding.csv) and [masked per-clip replay](runs/v1_cnn_masked_seed_comparison/seed_44/masked_padding.csv).
+
+<!-- gemini-train-001:start -->
+## Gemini train batch — 2026-12-09
+
+The author approved 30 voices, including five that were outside the
+25-voice listening pilot. The frozen batch contains 1,350 unique v1 train
+IDs and normalized texts. It includes all 400 IDs without a synthetic
+pair in the joined v1 data and 950 IDs with an existing pair
+(317 CosyVoice3, 317 Llafazani and 316 MMS-TTS). Real-audio paths remain
+unique references. Adding the full batch to v1 train would give 4,000
+unique real references and 4,950 synthetic clips.
+
+Seed 42 fixes the selections, voices and request order. Each voice has 45
+assignments, with one assignment in each consecutive block of 30 after
+ordering by text length. Mean words per voice range from 8.38 to 8.51.
+All pilot texts and v1 validation and test texts are excluded. The five
+technical probes use batch IDs and count toward the same voice quotas.
+
+The [frozen manifest](data/interim/gemini_train_001/manifest.jsonl) has SHA-256
+`970893491890ac7e9c961ef47ee3dede642a09df9ff886e0d0ffd184c7cf01e4`. The [configuration](data/interim/gemini_train_001/configuration.json)
+records the approved model, delivery instruction and pinned sources.
+Pilot-based estimates were US$0.57–0.62. The author confirmed sufficient
+Prepay credit and disabled auto-reload. The runner checks the remaining
+budget before each request.
+
+**Recorded status** `deferred_retry_after`, 13/1,350 verified from
+14 requests. Verified technical probes: Sulafat, Gacrux, Enceladus, Despina, Zephyr.
+Reported usage was 283 input tokens and
+1260 output tokens, with estimated standard
+paid cost US$0.007702. One request for Charon returned HTTP 429. The
+provider's retry deadline is `2026-12-10T08:59:59+01:00`. All 13 published
+clips passed the decoding, format, provenance and SHA-256 audit for this
+attempt. The local resume process is waiting for the provider's deadline.
+
+The [local audit summary](data/interim/gemini_train_001/summary.json) includes counts for all
+30 voices. The [request log](data/interim/gemini_train_001/progress.jsonl) and all WAVs are
+Git-ignored. The batch uses train only.
+<!-- gemini-train-001:end -->
