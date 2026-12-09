@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="sq">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vlerësimi i audios reale · Common Voice</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #19243a;
+      --muted: #4a5970;
+      --accent: #3345b8;
+      --line: #d5ddec;
+      font: 100%/1.45 system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: #eef2f9; }
+    header { background: #192747; color: #fff; }
+    .wrap { width: min(51rem, calc(100% - 2rem)); margin: auto; }
+    header .wrap { padding-block: 1.15rem; }
+    .bar { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+    .spread { justify-content: space-between; }
+    .eyeline { color: #d9e3ff; margin: 0 0 .2rem; font-size: .9rem; }
+    h1 { margin: 0; font-size: clamp(1.38rem, 4vw, 1.85rem); line-height: 1.2; }
+    .progress-label { margin-block: .7rem .3rem; font-size: .9rem; color: #d9e3ff; }
+    progress { display: block; width: 100%; height: .45rem; accent-color: #adbaff; }
+    main.wrap { margin-block: 1rem 2rem; }
+    article { padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid var(--line); border-radius: .9rem; background: #fff; }
+    h2, h3 { margin: 0; }
+    h2 { font-size: .95rem; overflow-wrap: anywhere; }
+    #clip-title:focus { outline: none; }
+    #position { font-variant-numeric: tabular-nums; }
+    #original {
+      margin: .65rem 0 .9rem; padding-left: .8rem; border-left: 3px solid var(--accent);
+      font-size: clamp(1.2rem, 3.6vw, 1.55rem); font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+    audio { display: block; width: 100%; }
+    .transport, .after-save { margin-top: .65rem; }
+    .autoplay { margin-left: auto; display: flex; align-items: center; gap: .4rem; }
+    input { accent-color: var(--accent); }
+    button, textarea { font: inherit; }
+    button {
+      padding: .46rem .75rem; border: 1px solid var(--line); border-radius: .55rem;
+      background: #f7f9fe; color: var(--ink); cursor: pointer;
+    }
+    button:hover:not(:disabled) { background: #e8edff; }
+    button:disabled { opacity: .55; cursor: default; }
+    :focus-visible { outline: 3px solid #586de0; outline-offset: 2px; }
+    #quick {
+      margin-top: .9rem; width: 100%; min-height: 3.1rem; font-size: 1.15rem; font-weight: 700;
+      border-color: var(--accent); color: #fff; background: var(--accent);
+    }
+    #quick:hover { background: #263697; }
+    .muted { color: var(--muted); font-size: .9rem; }
+    .shortcut { margin: .4rem 0 1rem; }
+    kbd { padding: .08rem .34rem; border: 1px solid var(--line); border-radius: .3rem; background: #f1f4fc; font-size: .9em; }
+    form { border-top: 1px solid var(--line); padding-top: .85rem; }
+    h3 { font-size: 1.05rem; }
+    .criteria { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; margin-block: .6rem .75rem; }
+    fieldset { min-width: 0; margin: 0; padding: .35rem .65rem .45rem; border: 1px solid var(--line); border-radius: .55rem; }
+    legend { font-weight: 650; padding-inline: .15rem; }
+    fieldset p { min-height: 3.9em; margin: .2rem 0 .35rem; }
+    fieldset label { display: block; padding-block: .26rem; cursor: pointer; }
+    textarea {
+      display: block; width: 100%; min-height: 3.6rem; margin-top: .25rem; padding: .45rem .55rem;
+      border: 1px solid var(--line); border-radius: .5rem; color: var(--ink); resize: vertical;
+    }
+    nav { border-top: 1px solid var(--line); margin-top: .8rem; padding-top: .75rem; }
+    #status, #audio-status { color: var(--muted); margin: .45rem 0 0; }
+    #status:empty, #audio-status:empty { display: none; }
+    #status[data-error], #audio-status { color: #9b2438; }
+    @media (max-width: 45rem) {
+      .criteria { grid-template-columns: 1fr; }
+      fieldset p { min-height: 0; }
+    }
+    @media (max-width: 32rem) {
+      .autoplay { margin-left: 0; flex-basis: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="bar spread">
+        <div>
+          <p class="eyeline">Common Voice · Piloti i shqipes</p>
+          <h1>Vlerësimi i audios reale</h1>
+        </div>
+        <button id="export" type="button" disabled>Eksporto CSV</button>
+      </div>
+      <div class="progress-label" id="progress-text" aria-live="polite">Po ngarkohen regjistrimet…</div>
+      <progress id="progress" value="0" aria-label="Regjistrime të vlerësuara"></progress>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <article id="clip" hidden>
+      <div class="bar spread">
+        <h2 id="clip-title" tabindex="-1"></h2>
+        <span class="muted" id="position"></span>
+      </div>
+      <p id="original"></p>
+      <audio id="player" controls preload="metadata" aria-label="Regjistrimi Common Voice"></audio>
+      <div class="bar transport">
+        <button type="button" id="play">Luaj</button>
+        <button type="button" id="restart">Riluaj nga fillimi</button>
+        <label class="autoplay">
+          <input type="checkbox" id="autoplay"> Luaje klipin tjetër pas ruajtjes
+        </label>
+      </div>
+      <p id="audio-status" role="status"></p>
+
+      <button type="button" id="quick" aria-keyshortcuts="Enter">Kalon në të tria →</button>
+      <p class="muted shortcut"><kbd>Space</kbd> Luaj/pauzë · <kbd>Enter</kbd> Kalon në të tria</p>
+
+      <form id="review" novalidate>
+        <h3>Vlerëso secilin kriter</h3>
+        <div class="criteria" id="criteria"></div>
+        <label for="note">Shënim <span class="muted">(opsional)</span></label>
+        <textarea id="note" rows="2" placeholder="0:03, zhurma mbulon një fjalë"></textarea>
+        <div class="bar after-save">
+          <button type="submit">Ruaj vlerësimin</button>
+          <span id="saved" class="muted"></span>
+        </div>
+      </form>
+
+      <nav class="bar spread" aria-label="Lëviz mes regjistrimeve">
+        <button type="button" id="previous">Klipi i mëparshëm</button>
+        <button type="button" id="next">Klipi tjetër</button>
+      </nav>
+    </article>
+    <p id="status" role="status"></p>
+  </main>
+  <script>
+    "use strict";
+
+    const criteria = [
+      ["noise", "Zhurma", "A mbulon ndonjë fjalë?"],
+      ["silence", "Heshtja", "A ka pauzë tepër të gjatë në fillim, në fund ose brenda fjalisë?"],
+      ["clipping", "Clipping-u", "A dëgjohet zëri i shtrembëruar sikur mikrofoni është mbingarkuar?"],
+    ];
+    const options = [["kalon", "Kalon"], ["dështon", "Dështon"], ["e paqartë", "E paqartë"]];
+    const byId = id => document.getElementById(id);
+    const player = byId("player");
+    const form = byId("review");
+    const note = byId("note");
+    const autoplay = byId("autoplay");
+    const status = byId("status");
+    const audioStatus = byId("audio-status");
+    let recordings = [];
+    let storageKey;
+    let storageBlocked = false;
+    let state = { position: 0, autoplay: false, ratings: {} };
+
+    function showStatus(message, error = false) {
+      status.textContent = message;
+      status.toggleAttribute("data-error", error);
+    }
+
+    function persist(nextState) {
+      if (storageBlocked) {
+        showStatus("Progresi në këtë shfletues nuk lexohet. Përdor një profil tjetër për të ruajtur vlerësime të reja.", true);
+        return false;
+      }
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(nextState));
+        return true;
+      } catch {
+        showStatus("Shfletuesi nuk mund ta ruajë progresin. Kontrollo cilësimet e ruajtjes lokale.", true);
+        return false;
+      }
+    }
+
+    function updateProgress() {
+      const rated = Object.keys(state.ratings).length;
+      byId("progress").value = rated;
+      byId("progress-text").textContent = rated + " / " + recordings.length + " të vlerësuara";
+      byId("export").disabled = rated === 0;
+    }
+
+    function showClip({ focus = false, playAfter = false } = {}) {
+      const clip = recordings[state.position];
+      const rating = state.ratings[clip.recording_id];
+      byId("clip-title").textContent = clip.clip_id;
+      byId("position").textContent = (state.position + 1) + " / " + recordings.length;
+      byId("original").textContent = clip.text;
+      byId("saved").textContent = rating ? "Vlerësimi është ruajtur" : "Pa vlerësim";
+      for (const input of form.querySelectorAll("input[type=radio]")) {
+        input.checked = input.value === rating?.[input.name];
+      }
+      note.value = rating?.note ?? "";
+      byId("previous").disabled = state.position === 0;
+      byId("next").disabled = state.position === recordings.length - 1;
+      if (player.getAttribute("src") !== clip.audio) {
+        player.pause();
+        audioStatus.textContent = "";
+        player.src = clip.audio;
+        byId("play").textContent = "Luaj";
+      }
+      updateProgress();
+      if (focus) byId("clip-title").focus({ preventScroll: true });
+      if (playAfter && state.autoplay) playAudio();
+    }
+
+    function playAudio() {
+      audioStatus.textContent = "";
+      player.play().catch(error => {
+        if (error.name !== "AbortError") audioStatus.textContent = "Audioja nuk u nis. Provo butonin Luaj.";
+      });
+    }
+
+    function togglePlay() {
+      if (player.paused) playAudio();
+      else player.pause();
+    }
+
+    function restart() {
+      if (player.error) player.load();
+      player.currentTime = 0;
+      playAudio();
+    }
+
+    function move(offset) {
+      const nextState = { ...state, position: state.position + offset };
+      if (!persist(nextState)) return;
+      state = nextState;
+      showStatus("");
+      showClip({ focus: true });
+    }
+
+    function saveRating(answers) {
+      const clip = recordings[state.position];
+      const position = Math.min(state.position + 1, recordings.length - 1);
+      const nextState = {
+        ...state,
+        position,
+        ratings: { ...state.ratings, [clip.recording_id]: { ...answers, note: note.value } },
+      };
+      if (!persist(nextState)) return;
+      const advance = position !== state.position;
+      state = nextState;
+      showStatus(Object.keys(state.ratings).length === recordings.length ? "U ruajt. Të gjitha regjistrimet janë vlerësuar." : "Vlerësimi u ruajt.");
+      showClip({ focus: true, playAfter: advance });
+    }
+
+    function quickSave() {
+      saveRating(Object.fromEntries(criteria.map(([name]) => [name, "kalon"])));
+    }
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      const values = new FormData(form);
+      const missing = criteria.find(([name]) => !values.has(name));
+      if (missing) {
+        showStatus("Zgjidh një vlerësim për secilin nga të tria kriteret.", true);
+        form.elements[missing[0]][0].focus();
+        return;
+      }
+      saveRating(Object.fromEntries(criteria.map(([name]) => [name, values.get(name)])));
+    });
+
+    function exportCsv() {
+      const columns = ["clip_id", "sentence_id", "text", "zhurma", "heshtja", "clipping", "shenim"];
+      const lines = [columns];
+      for (const clip of recordings) {
+        const rating = state.ratings[clip.recording_id];
+        if (rating) lines.push([clip.clip_id, clip.sentence_id, clip.text, rating.noise, rating.silence, rating.clipping, rating.note]);
+      }
+      const csv = lines.map(row => row.map(value => '"' + value.replaceAll('"', '""') + '"').join(",")).join("\r\n");
+      const url = URL.createObjectURL(new Blob(["\uFEFF", csv, "\r\n"], { type: "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "common-voice-pilot-vleresime.csv";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function restore() {
+      const raw = localStorage.getItem(storageKey);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      const ids = new Set(recordings.map(clip => clip.recording_id));
+      const allowed = new Set(options.map(([value]) => value));
+      if (!Number.isInteger(saved.position) || !recordings[saved.position] ||
+          typeof saved.autoplay !== "boolean" || !saved.ratings || Array.isArray(saved.ratings) ||
+          typeof saved.ratings !== "object" || Object.entries(saved.ratings).some(([id, rating]) =>
+            !ids.has(id) || typeof rating?.note !== "string" || criteria.some(([name]) => !allowed.has(rating[name])))) {
+        throw new Error("Invalid local review state");
+      }
+      state = saved;
+      autoplay.checked = saved.autoplay;
+      showStatus("Progresi u rikthye nga ky shfletues.");
+    }
+
+    byId("play").addEventListener("click", event => {
+      togglePlay();
+      if (event.detail) byId("clip-title").focus({ preventScroll: true });
+    });
+    byId("restart").addEventListener("click", event => {
+      restart();
+      if (event.detail) byId("clip-title").focus({ preventScroll: true });
+    });
+    byId("quick").addEventListener("click", quickSave);
+    byId("previous").addEventListener("click", () => move(-1));
+    byId("next").addEventListener("click", () => move(1));
+    byId("export").addEventListener("click", exportCsv);
+    autoplay.addEventListener("change", () => {
+      const nextState = { ...state, autoplay: autoplay.checked };
+      if (persist(nextState)) state = nextState;
+      else autoplay.checked = state.autoplay;
+    });
+    for (const event of ["play", "pause", "ended"]) {
+      player.addEventListener(event, () => {
+        byId("play").textContent = player.paused ? "Luaj" : "Pauzë";
+      });
+    }
+    player.addEventListener("error", () => {
+      audioStatus.textContent = "Klipi nuk u hap. Provo ta riluash nga fillimi.";
+    });
+    document.addEventListener("keydown", event => {
+      if (!recordings.length || event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey ||
+          event.metaKey || event.target.closest("input, textarea, select, button, a, audio, [contenteditable]")) return;
+      if (event.key !== " " && event.key !== "Enter") return;
+      event.preventDefault();
+      if (event.repeat) return;
+      if (event.key === " ") togglePlay();
+      else quickSave();
+    });
+
+    async function initialize() {
+      try {
+        const response = await fetch("/manifest.json");
+        if (!response.ok) throw new Error("Manifest unavailable");
+        const manifest = await response.json();
+        recordings = manifest.recordings;
+        storageKey = "common-voice-pilot-quality-v1-" + manifest.manifest_sha256;
+      } catch {
+        byId("progress-text").textContent = "Regjistrimet nuk u ngarkuan";
+        showStatus("Kontrollo që serveri lokal është ndezur dhe rifresko faqen.", true);
+        return;
+      }
+      byId("criteria").innerHTML = criteria.map(([name, label, question]) =>
+        '<fieldset><legend>' + label + '</legend><p class="muted">' + question + '</p>' +
+        options.map(([value, caption]) => '<label><input type="radio" name="' + name +
+          '" value="' + value + '"> ' + caption + '</label>').join("") + '</fieldset>').join("");
+      try {
+        restore();
+      } catch {
+        storageBlocked = true;
+        showStatus("Progresi në këtë shfletues nuk lexohet.", true);
+      }
+      byId("progress").max = recordings.length;
+      byId("clip").hidden = false;
+      showClip();
+    }
+
+    initialize();
+  </script>
+</body>
+</html>
