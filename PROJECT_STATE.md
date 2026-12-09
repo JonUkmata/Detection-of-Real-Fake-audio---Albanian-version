@@ -1,7 +1,25 @@
 
 # Project State — Albanian Real/Fake Audio Detection
 
-Last Updated: 2026-12-07
+Last Updated: 2026-12-09
+
+<a id="verified-documentation-status"></a>
+## Verified status and restart point
+
+The v1 train/validation milestone is closed as of 2026-12-09.
+The entries below also preserve the provisional baseline and pilot history.
+
+| Area | Verified state | Main limit or next step |
+| --- | --- | --- |
+| Provisional dataset | 500 baseline sentences split 350/75/75, each with Common Voice, MMS-TTS and CosyVoice3 audio. The 1,500 audio paths exist. Normalized text and Common Voice speaker IDs do not overlap between the provisional splits. | Speaker independence is measured by metadata IDs. |
+| v1 dataset | 5,000 Common Voice sentences split 4,000/500/500. Each of MMS-TTS, CosyVoice3 and Llafazani has 1,200 assigned train and 150 assigned validation IDs and verified WAVs. | The 500 v1 test IDs have no generator assignments. Full-batch listening is pending for all three generators. |
+| v1 CNN | 7,200 train and 900 validation clips. Across seeds 42–44, masked pooling improved validation balanced accuracy by 12.04 percentage points on average (sample SD 7.35). | Checkpoints and thresholds were selected in validation. Final v1 test evaluation is pending. |
+| Historical baseline CNN | Notebook 12 fixes six provisional checkpoints for seeds 42–44. Mean paired balanced accuracy gains from duration weighting were +5.33 pp in validation and +2.00 pp in the older test. | The provisional test overlaps the v1 test pool. See the v1 exposure audit below. |
+| Gemini | The local quality review contains 13 historical Kore WAVs, six pilot clips and seven from the older 75-sentence batch. | The next milestone is a separate multi-voice listening pilot. See the [restart point](#gemini-multi-voice-pilot-restart). |
+| Possible new sources | Local TikTok material is available for exploratory review. Zani and Azure remain candidate sources. | Confirm provenance, permitted use, labels and a protocol before using external material in an evaluation. |
+
+See the [v1 workflow](README.md#v1-train-and-validation-workflow) for code,
+local inputs and validation evidence.
 
 ## Project Overview
 
@@ -11,7 +29,10 @@ Deep Learning.
 
 ## Current Phase
 
-Phase 1 — Dataset Collection & Analysis
+The v1 dataset construction and CNN train/validation phase is closed.
+Batch listening and final v1 test evaluation remain pending.
+
+### Historical Phase 1 status
 
 Status: MMS-TTS pilot implementation, technical verification and the author's
 manual listening review are complete: 50 reviewed, 47 ratings of 2 and 3 of 1.
@@ -24,7 +45,7 @@ clean .venv313 kernel on 2026-11-18, reading a pinned export without audio acces
 The exact listening date/order and current browser storage are not independently
 verified. Human origin remains unverified. The first baseline CNN is trained
 and its validation and held-out baseline test results are documented below.
-Final thesis splits remain pending. Do not start checks or experiments automatically.
+The final-model v1 split is documented below. Do not start checks or experiments automatically.
 
 Historical handoff (2026-11-18): “03 – Azure TTS Pilot”, considering Azure Speech as a
 second generator. Voice availability, access, cost/quota and output terms remain
@@ -34,7 +55,7 @@ by this documentation handoff.
 The local CosyVoice3 Albanian pilot is complete with 50 verified WAVs and
 50/50 author ratings of 2/2. The provisional baseline CNN experiments are
 closed. Phase 1 remains open for the final dataset design and broader evaluation.
-See the return point below for the Gemini extension.
+This earlier status predates the v1 train/validation closure.
 
 ## Completed
 
@@ -1204,6 +1225,37 @@ See [Experiments](../thesis-notes/experiments%286%29%20%281%29.md#baseline-durat
 
   See [Experiments](../thesis-notes/experiments%286%29%20%281%29.md#gemini-baseline-test).
 
+<a id="gemini-quality-review-2026-12-07"></a>
+## Local Gemini TTS quality review — 2026-12-07
+
+- Reverified 13 unique WAVs, six from the Gemini pilot and seven from the
+  historical batch. The saved configuration is `gemini-3.8-flash-lite-tts`,
+  voice `Kore`, the pinned Albanian delivery instruction and mono PCM16
+  at 24 kHz. Checked the IDs, exact text, configuration and stored SHA-256,
+  including available status, listening-review and generation-event records.
+  Both Python's WAV reader and SoundFile decoded all 13 clips.
+- The historical batch remains at 7/75. Its last HTTP 429 had
+  `Retry-After: 79581` and the saved deadline elapsed on December 2 at about
+  09:00 Europe/Budapest. A redacted Google AI Studio screenshot supplied by
+  the user identifies the key's project as Tier 1 with a linked billing
+  account. No Free Tier credential was available. This session made zero
+  Gemini generation requests, zero billing changes and zero new WAVs.
+- The existing runner accepts `--target-verified 44` for this review,
+  so six pilot clips plus 44 historical-list WAVs reach the target of 50.
+  An offline fixture verified resume, the stop limit and the saved
+  retry deadline after a simulated HTTP 429.
+- The [offline page](data/interim/gemini_listening_review_001/Degjo-Gemini.html)
+  shows the source and text alongside each WAV. It collects intelligibility
+  (0–2), text match and an optional note. Ratings and the active clip are
+  stored in the browser profile for the same local file path, and the page
+  exports a CSV. Chrome played a WAV from the page and downloaded a CSV
+  with all 13 entries. An automated test checked every WAV path, keyboard
+  ratings, progress after reload and CSV escaping.
+- These Gemini WAVs are for listening quality control, outside train,
+  validation and final test v1. The v1 manifest and generator assignments
+  contain no references to them. Progress and the 68 missing historical
+  IDs are in the [review report](data/interim/gemini_listening_review_001/progress.json).
+
 ## Baseline CNN experiment closure — 2026-12-01
 
 - The paired duration-weighting effect was **+5.33 percentage points** in
@@ -1225,6 +1277,67 @@ See [Experiments](../thesis-notes/experiments%286%29%20%281%29.md#baseline-durat
 - Thesis placement: dataset and pairing in Methodology, log-Mel and training
   in Implementation, paired metrics and false alarms in Results, and
   shared-split, source and generalization limitations in Discussion.
+
+> Update pointer. Earlier entries that reserve the provisional test describe
+> the state before its first evaluation. Notebook 12 documents the completed
+> use of that test, and the [verified status above](#verified-documentation-status)
+> distinguishes it from a future final thesis test.
+
+## Final-model split v1 — 2026-12-02
+
+The local sentence manifest `data/manifests/final_split_5000_v1.jsonl`
+uses one Common Voice clip per normalized text. SHA-256
+`97c66b7755eef65b8ad4b5b9865c68c270de786f63e475b4b927204ecff7e896`.
+Each JSONL row stores the Common Voice sentence ID, original and normalized
+text, speaker ID, repository-relative real-audio path, split, historical-test
+flag and available WAV candidates. Each candidate records its source,
+repository-relative path and SHA-256.
+
+| Split | Sentences and real clips | Speaker IDs | Sentences with WAV candidates |
+| --- | ---: | ---: | ---: |
+| Train | 4,000 | 41 | 252 |
+| Validation | 500 | 53 | 180 |
+| Test | 500 | 53 | 98 |
+| Total | 5,000 | 147 | 530 |
+
+The saved manifest has zero pairwise overlap by normalized text or Common
+Voice speaker ID. The largest train speaker contributes 649 of 4,000 clips
+(16.225%). All 1,500 provisional real clips are retained. The 75 historical
+test sentences retain the exact real paths and bytes from the baseline, and
+their 46 speaker IDs remain in test. The remaining test contains 402 texts
+unused anywhere in the baseline and 23 used elsewhere in the baseline.
+The pilot speakers and all 50 pilot texts remain in train.
+
+The [builder](scripts/build_final_split_5000.py) uses the pinned provisional
+and baseline manifests, the audited Common Voice TSVs and existing local audio.
+It uses the technically audited pool of 6,355 normalized texts, checking the
+TSV hashes, clip presence and positive duration metadata without rerunning
+waveform analysis. It carries forward all provisional representatives. For
+new texts it ranks recordings by fewest downvotes, then most upvotes, then
+filename. A new text gets an alternative recording when available if the
+first choice comes from the largest speaker in the pool. The integer
+optimization assigns each metadata speaker to one split, fixes historical
+test speakers in test and pilot speakers in train, minimizes the maximum
+train contribution, then maximizes baseline-unseen test text at that
+contribution. Within a speaker, provisional clips are included first and the
+remaining clips follow the vote and filename order.
+
+Both generators have a verified WAV candidate for each of the same 530
+texts, comprising 500 baseline texts and 30 additional pilot texts. The
+20 pilot texts already in the baseline are counted once and their WAV
+hashes agree. Under the one-WAV-per-sentence design, the candidates fill
+530 potential slots. Generator assignment and final audio-quality review are
+separate decisions.
+
+Use the project Python 3.13.7 environment with NumPy 2.5.4 and SciPy 1.18.1.
+The Common Voice assets, provisional and baseline manifests, and pilot/baseline
+WAVs and reports are local dependencies. From the repository root, verify the
+saved file or rebuild into a new path and compare the reported SHA-256.
+
+```powershell
+.\.venv313\Scripts\python.exe -B -m scripts.build_final_split_5000 --verify
+.\.venv313\Scripts\python.exe -B -m scripts.build_final_split_5000 --output data/interim/final_split_5000_v1.rebuilt.jsonl
+```
 
 ## Llafazani pilot listening page — 2026-12-07
 
@@ -1278,7 +1391,8 @@ The local v1 source is `data/manifests/final_split_5000_v1.jsonl` with SHA-256
 It has 5,000 unique Common Voice IDs and normalized texts
 (4,000 train, 500 validation, 500 test). The target is 4,500 real–AI pairs.
 Each pair shares one text and split. MMS-TTS, CosyVoice3 and Llafazani each
-receive a disjoint set of 1,500 sentences. The remaining 500 stay undecided.
+target a disjoint set of 1,500 sentences. The remaining 500 are outside
+that target. The table records planned quotas, including future test assignment.
 
 | Allocation | Train | Validation | Test | Total |
 | --- | ---: | ---: | ---: | ---: |
@@ -1298,36 +1412,147 @@ The provisional test was already evaluated. Audit the eventual test IDs
 against historical training and model or threshold selection inputs, and
 record prior evaluation exposure before describing any test set as untouched.
 
-**Next step for this dataset.** Select and verify the disjoint ID assignments,
-including split quotas, pilot reservation and length balance. Pin the
-Llafazani model and both voice configurations, decide which pilot WAVs meet
-the reuse criteria and prepare a batch runner that verifies completed files
-before skipping them on resume. The design is recorded. ID lists and new
-audio are pending.
+## Verified v1 generator assignment — 2026-12-09
 
-## Current Task
+The three frozen lists cover 4,050 distinct Common Voice IDs with seed 42.
+Each generator has 1,200 train and 150 validation IDs. Within each split,
+the three lists have identical normalized word-count histograms. The 50
+Llafazani pilot IDs are reserved within its train quota. Unassigned counts
+are 400 train, 50 validation and all 500 test.
 
-The provisional baseline CNN milestone is complete through Notebook 12.
-The Gemini extension has 7/75 verified WAVs and a seven-clip preliminary
-recall report. The final thesis split and generator-independent evaluation
-remain open.
+The local evidence is `data/interim/generator_assignment_v1/audit_report.json`
+and the three SHA-256-pinned assignment lists in the same directory.
+The closure matched the lists to the source manifest by ID, original and
+normalized text, split, speaker metadata ID and real-audio path. Historical
+exposure covers 98 of the 500 v1 test IDs (19 for training, 4 for model or
+threshold selection and 75 in earlier test evaluation). The other 402 have
+no exposure evidenced by the inspected records. The final v1 evaluation
+still needs a protocol that accounts for this history.
 
-## Return Point
 
-For the thesis dataset, follow the
-[Llafazani and allocation handoff](#thesis-dataset-design--2026-12-07).
+## Llafazani train and validation batch — 2026-12-07
 
-Start the next conversation with the baseline CNN closure and the Gemini
-batch progress. Use the existing Gemini run and the six frozen Notebook 12
-checkpoint/threshold pairs for the pending full evaluation.
+- The approved local source is
+  `data/interim/generator_assignment_v1/llafazani_train_validation.jsonl`.
+  Its verified SHA-256 is
+  `441185f10a3a9d10956d4c5964cbfde98363abed5b475d590fe16105c5e424d3`.
+- The frozen ID-to-voice assignment is
+  `data/interim/llafazani_train_validation_001/voice_assignment.jsonl`.
+  SHA-256 `10ec4c705a109e03ba985113d7d0435fab66b59f1497cb0fb60259629673ec47`.
+  The assignment script preserves 25 Agon and 25 Dardan pilot voices.
+  Within split and exact word count, it ranks other IDs by SHA-256 with seed
+  42. Per-length clip counts differ by at most one between voices. The total
+  word counts are 5,084 each in train and 574 Agon / 575 Dardan in validation.
+  The assignment covers 1,350 unique IDs in train and validation.
+- The extracted pilot artifacts are `data/interim/report.json`,
+  `data/interim/manifest.csv` and `data/interim/wav/`. The report pins
+  `llafazani/kokoro-shqip` at revision
+  `d5a6ca48bcec92277ee34e68e7ab1bdfc8efffc1`. All seven downloaded files
+  match the report SHA-256 values, including the two voice packs. The pilot
+  used the official PyTorch reader on CPU with four threads, speed 1.0, and
+  mono float32 WAV at 24 kHz. The 50 pilot seeds are 42–91.
+- All 50 pilot WAVs match the original manifest and the listening archive by
+  SHA-256, and the original manifest matches the frozen ID, text, split and
+  voice for all 50. Frame counts, durations and waveform data passed
+  verification. The published clips and their metadata are in
+  `data/interim/llafazani_train_validation_001/clips/<sentence_id>/`.
+  `pilot_results.jsonl` records 25 reuses per voice in train.
+- The runner uses seed `92 + zero-based assignment row index` for new clips.
+  It publishes each WAV and its metadata together, and rereads both before
+  skipping an existing clip. The smoke test generated one new train WAV for
+  each voice. The second invocation verified and skipped all 52 pairs,
+  with unchanged WAV and metadata modification times. The full batch used
+  the same settings and included both smoke clips.
+- New synthesis uses Windows CPU, Python 3.12.16, Torch 2.15.0+cpu,
+  Kokoro 0.9.4, NumPy 2.3.5 and SoundFile 0.14.0. The pilot used Linux;
+  the four reported package versions match. The local `runtime.json` and
+  `runtime_packages.json` record the environment. The local runner is
+  `scripts/run_llafazani_batch.py` with `--batch` and `--verify`.
+- The full repository Python suite passed (83 tests), including six
+  Llafazani tests. The resume regression test rejects changed audio and
+  mismatched metadata.
 
-## Next Steps
+The batch completed with **1,350 verified WAVs**, including **1,300 newly
+generated and 50 reused**. A separate verification invocation reread all
+1,350 WAV–metadata pairs and produced an identical ledger.
 
-1. Resume the existing Gemini batch after its recorded retry deadline.
-2. At 75/75 verified WAVs, evaluate all six frozen CNNs and compare Gemini
-   with the archived MMS-TTS and CosyVoice3 predictions on the same IDs.
-3. Agree on speaker/text grouping and final-test isolation before expanding
-   the thesis dataset. Zani and Azure remain exploratory candidates.
+| Split | Voice | Generated | Reused | Failed | Verified | Audio (s) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Train | Agon | 575 | 25 | 0 | 600 | 2,251.953 |
+| Train | Dardan | 575 | 25 | 0 | 600 | 2,243.916 |
+| Validation | Agon | 75 | 0 | 0 | 75 | 250.222 |
+| Validation | Dardan | 75 | 0 | 0 | 75 | 255.788 |
+| Total | | 1,300 | 50 | 0 | 1,350 | 5,001.879 |
+
+`data/interim/llafazani_train_validation_001/batch_results.jsonl` and
+`verification.jsonl` in the same directory have SHA-256
+`f77a8e0bdf4bd0f34ccda6985495d57c204b84c4a6b0b8663a8105a3da9ccfe0`. Each row records the
+ID, voice, split, origin status, duration, frames, SHA-256 and path.
+The source list still matches its pinned hash. The WAVs, metadata and
+ledgers are Git-ignored. The verification covers train and validation.
+
+## Local MMS-TTS train and validation batch — 2026-12-07
+
+The [batch runner](scripts/run_assigned_mms_tts.py) verified the fixed
+`data/interim/generator_assignment_v1/mms_tts_train_validation.jsonl`
+assignment at SHA-256
+`9e1eeed234f2383ffc10d8cdf5a8e827da95129005cf6708eef22f6b5316ef20`.
+All 1,350 unique Common Voice IDs, original texts, split labels, speaker IDs
+and real-audio paths match the pinned v1 manifest. This run covers train
+and validation.
+
+The batch uses the single built-in voice of `facebook/mms-tts-sqi` at
+revision `1ff16df5f391884d5ea36627298acb2e68b45be2`, from the local
+cache. It follows the pilot settings of CPU float32, four threads,
+speaking rate 1.0, noise scale 0.667 and duration noise scale 0.8.
+New clips use seed `1234 + zero-based assignment row index`.
+Reused clips retain their recorded seeds. Reuse requires the assigned
+Common Voice ID and split, the exact original text, the pilot settings,
+and the recorded WAV SHA-256. The 44 historical candidates with a
+different split were synthesized anew.
+
+| Split | Verified | Generated | Reused | Failed |
+| --- | ---: | ---: | ---: | ---: |
+| Train | 1,200 | 1,142 | 58 | 0 |
+| Validation | 150 | 134 | 16 | 0 |
+| Total | 1,350 | 1,276 | 74 | 0 |
+
+The generated total includes the one-ID probe. It produced WAV SHA-256
+`2c43d3f43b6043b9ce54a7c1d81b4b403116222e3b15e42bf97028f76f8fa032`.
+Repeating the command verified the WAV and its metadata before skipping
+it and preserved both modification times. The full run took 1 h 55 min
+35 s after the probe. The 74 reuses comprise 73 baseline WAVs and one
+baseline probe WAV.
+
+A separate verification run decoded and rehashed all 1,350 mono float32
+16 kHz WAVs, matched the saved manifest byte for byte and generated zero
+clips. Total decoded duration was 5,762.176 seconds. The 80 Python tests
+run during this task passed, including resume checks for changed audio
+and mismatched metadata. Verification covered file integrity and lineage.
+Listening review remains open.
+
+Local manifest `data/interim/mms_tts_train_validation_001/manifest.jsonl`,
+SHA-256 `8cc409fea43320b24c8964663aefed3f597175f5708f647326dca1014fa69a58`.
+The adjacent `progress.jsonl` records generation, reuse, and verification
+events. The manifest, log and WAVs are Git-ignored.
+
+```powershell
+.\.venv313\Scripts\python.exe -B -m scripts.run_assigned_mms_tts --verify
+```
+
+<a id="gemini-multi-voice-pilot-restart"></a>
+## Gemini multi-voice pilot restart — 2026-12-09
+
+The author confirmed a **US$5 Prepay** payment. The next step is to agree on
+several Gemini voices, a short common Albanian text set outside the frozen v1
+assignments, fixed delivery settings and a listening rubric. Compare matched
+texts across voices for intelligibility and text agreement. Preserve the
+existing Kore recordings as historical evidence, with the older 7/75
+detector experiment kept under its own protocol.
+
+The multi-voice pilot is pending. This closure made zero Gemini API calls and
+ran zero final-test inference. Keep credentials and payment details out of
+the repository.
 
 ## Open Questions
 
@@ -1335,3 +1560,396 @@ checkpoint/threshold pairs for the pending full evaluation.
 - Which Deep Learning models will be compared?
 - What evaluation protocol will be used?
 - What application architecture will be finalized?
+
+<!-- cosyvoice3-train-validation-v1:start -->
+## CosyVoice3 Albanian train and validation batch — 2026-12-07
+
+Historical CPU snapshot with **357/1,350 verified WAVs**. The completed
+[hybrid audit](#parallel-cosyvoice3-albanian-batch) supersedes the counts below.
+The pinned allocation SHA-256 is `38b8377ec638a93e3b4e2019385295e4e1bba238735b9927d1537b5426a41654`.
+All 1,350 distinct Common Voice IDs, original texts and split labels match v1.
+The voice seed is 42. The assignment retains verified historical voices and
+balances normalized-text word counts within each split.
+
+| Split | Voice | Generated | Reused | Failed | Pending |
+| --- | --- | ---: | ---: | ---: | ---: |
+| train | Female | 232 | 32 | 0 | 336 |
+| train | Male | 1 | 32 | 0 | 567 |
+| validation | Female | 0 | 30 | 0 | 45 |
+| validation | Male | 0 | 30 | 0 | 45 |
+
+The batch uses the offline Windows CPU float32 pilot, synthesis seed 1986
+per clip and mono float32 WAV at 24 kHz. The pinned revisions, local model
+files, built-in Female/Male reference audio hashes and package versions are in
+`data/interim/cosyvoice3_train_validation_001/configuration.json` (SHA-256 `f0974b3fd761516aa20a7011335ba12140c6019685c15547e157e95e904e8e6b`).
+`data/interim/cosyvoice3_train_validation_001/voice_assignment.json` (SHA-256 `c592ba7ed15d6d80d30e4f7d72c23ceae2ab47d1972114b7c81b01251db1264f`)
+contains the per-ID voice assignments and word-count histograms.
+Of the 124 reused baseline WAVs, 40 have a different historical split label.
+Their verified Common Voice IDs and original texts match v1. The batch uses
+the v1 split for each, and the assignment records the historical split.
+The new batch covers train and validation only.
+
+The two new smoke WAVs passed synthesis and were reopened and hash-verified on a separate run with zero model loads.
+Measured elapsed time from the first progress record to this checkpoint was
+4 h 43 min 54 s, with 4 h 37 min 58 s of successful new synthesis.
+Progress is in `data/interim/cosyvoice3_train_validation_001/progress.jsonl` and new WAVs and their metadata are
+in `data/interim/cosyvoice3_train_validation_001/wav/`.
+<!-- cosyvoice3-train-validation-v1:end -->
+
+## CosyVoice3 Albanian Colab GPU probe — 2026-12-07
+
+A separate Colab probe used two newly written texts without dataset IDs.
+The first notebook requested T4 with the latest runtime, but the connected
+kernel reported zero CUDA devices and CPU-only PyTorch. A fresh notebook on
+runtime version 2026.10 connected to a Tesla T4 with PyTorch 2.11.0+cu130.
+
+The successful probe used CUDA float32 with TF32 disabled for both the Albanian
+LLM and the acoustic model, the local pilot's pinned revisions, the same two
+reference WAV hashes and synthesis seed 1986. It downloaded assets in 84.94 s
+and loaded the models and prompts once in 29.07 s. Synthesis took 9.683 s for
+Female (3.92 s of audio) and 3.410 s for Male (2.72 s of audio).
+
+A second verification pass in the same runtime skipped both WAVs with zero
+model loads. After downloading the archive, both WAVs independently matched
+their SHA-256 records and decoded as nonzero, finite mono float32 WAV at 24 kHz.
+The two texts were outside the batch allocation. The ongoing Windows CPU
+batch continued in parallel. The probe has two observations and no
+matched CPU-vs-GPU timing on those texts.
+
+The local report is `data/interim/cosyvoice3_colab_probe_001/report.json` with SHA-256 `9382772124cda03d0ec55cf5b6e5f994a6785fd86336944b2d6db4344c5c9330`.
+The archive, WAVs and per-voice metadata are in the same ignored folder.
+
+<!-- cosyvoice3-hybrid-v1:start -->
+## Parallel CosyVoice3 Albanian batch
+
+The approved run combines Windows CPU float32 and Colab Tesla T4 CUDA float32.
+Both use the original allocation, frozen voices, pinned model revisions and
+references, and synthesis seed 1986. The CPU worker continues in source order.
+The GPU dispatch reserves up to 950 pending IDs in reverse CPU order. The
+per-ID index gives a verified CPU result precedence if both workers reach an ID.
+
+Status **complete** with **1,350/1,350 unique verified WAVs**.
+
+| Split | Voice | Generated CPU | Generated GPU | Baseline reuse | Failed | Pending |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| train | Female | 315 | 253 | 32 | 0 | 0 |
+| train | Male | 1 | 567 | 32 | 0 | 0 |
+| validation | Female | 0 | 45 | 30 | 0 | 0 |
+| validation | Male | 0 | 45 | 30 | 0 | 0 |
+
+The observed time since the first CPU progress record is 5 h 58 min 21 s.
+Imported GPU ranges took 1 h 1 min 57 s overall and 1 h 1 min 20 s of verified
+GPU synthesis. The local audit checks identities, configurations, format and
+SHA-256, with 0 IDs produced by both workers so far.
+CUDA repeat synthesis in a fresh Colab runtime produced different SHA-256
+values for the two probe WAVs. The captured WAVs verify on reopen in their
+respective sessions. The seed is recorded per clip.
+
+The [per-ID report](data/interim/cosyvoice3_colab_batch_001/final_report.json) lists the selected WAV paths and
+backends. Report SHA-256 `2ede8d910068cc6ae975b5804d5c7c1061bef1c8212f2573b210edb8472eea6d`. The dispatch plan, imported
+archives and GPU WAVs are under `data/interim/cosyvoice3_colab_batch_001/`, ignored by Git. The allocation
+covers train and validation.
+<!-- cosyvoice3-hybrid-v1:end -->
+
+## First CNN training on the v1 dataset — 2026-12-07
+
+[Notebook 13](notebooks/13_v1_cnn_training.ipynb) records the first v1 SmallCNN
+run. The [joined manifest](data/interim/v1_cnn_001/audio_manifest.jsonl) has SHA-256
+`661dce4ac43b4f8f518f7927292ae4aca46f4de434a37b7adb424990046cbe6b`. Its
+[audit](data/interim/v1_cnn_001/manifest_audit.json) verified 3,600 train pairs
+and 450 validation pairs (7,200 and 900 files). Each pair links the original
+Common Voice ID and sentence to one verified MMS-TTS, CosyVoice3, or Llafazani
+WAV. CosyVoice3 paths come from the final CPU/GPU audit. All 4,050 IDs and
+normalized texts are disjoint between the two splits. All 4,050 synthetic WAV
+hashes match the source ledgers. The listening review of these batches remains
+pending.
+
+The [smoke record](data/interim/v1_cnn_001/smoke.json) verifies one train batch
+of six examples, covering Common Voice and the three synthetic sources.
+The finite BCE was 0.702173 and all six parameter
+tensors changed. The full run started from a new model with seed 42, eight
+epochs, batch size 24, four CPU threads, Adam (0.001) and unweighted BCE.
+It reused the 16 kHz, 64-band log-Mel pipeline. The fixed padding is
+1,337 frames for both splits, based on the longest header estimate.
+The validation error audit measured a maximum of 1,336 log-Mel frames.
+Training and log-Mel preparation took
+910.8 seconds. The run covers
+train and validation only.
+
+Validation selected epoch **8** at threshold
+`0.5282939757316055`. Balanced accuracy was
+**72.33%**. The confusion matrix was
+`[[282, 168], [81, 369]]` with actual labels in rows and predicted
+labels in columns, ordered human then AI. **168/450**
+real clips were classified as AI.
+
+| AI source | Detected in validation |
+| --- | ---: |
+| CosyVoice3 | 150/150 |
+| Llafazani | 149/150 |
+| MMS-TTS | 70/150 |
+
+Reloading the checkpoint reproduced the matrix and each source count on all
+900 validation clips. The reported scores describe the validation split used
+to select the checkpoint and threshold.
+
+- [Checkpoint](runs/v1_cnn_seed42/run_yuy15c1v/checkpoint.pt), SHA-256 `c969ba71d2bf9a394d4e1a8fbb9cac1b7dbe300c6f0be4e3cc964cf6785cc4ca`.
+- [Training history and configuration](runs/v1_cnn_seed42/run_yuy15c1v/training_history.json).
+- [Verified summary](runs/v1_cnn_seed42/run_yuy15c1v/verified_summary.json).
+- [Validation predictions](runs/v1_cnn_seed42/run_yuy15c1v/validation_predictions.jsonl).
+
+## v1 CNN validation error audit — 2026-12-07
+
+The frozen epoch-8 checkpoint replayed the same 900 validation WAV/MP3
+files at `0.5282939757316055`. All audio SHA-256 values matched the joined
+manifest. All decisions and AI probabilities matched the saved predictions
+exactly. The confusion matrix was `[[282, 168], [81, 369]]`, rows actual
+and columns predicted, human then AI. The checkpoint was used for inference
+on validation only.
+
+| Threshold | Real clips flagged AI / 450 | Balanced accuracy | CosyVoice3 / 150 | Llafazani / 150 | MMS-TTS / 150 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0.5282939757316055 | 168 | 72.33% | 150 | 149 | 70 |
+| 0.54 | 158 | 71.67% | 150 | 148 | 55 |
+| 0.56 | 122 | 71.78% | 150 | 131 | 37 |
+| 0.58 | 107 | 66.78% | 150 | 90 | 18 |
+| 0.60 | 88 | 63.00% | 146 | 53 | 6 |
+| 0.62 | 75 | 59.33% | 130 | 27 | 2 |
+| 0.65 | 61 | 53.11% | 89 | 0 | 0 |
+| 0.70 | 31 | 47.33% | 7 | 0 | 0 |
+
+The full sweep includes every decision boundary from the current threshold
+upwards. Balanced accuracy never exceeded 72.33%. At 0.56, false alarms fell
+by 46 and AI detections fell by 51, including 33 MMS-TTS and 18 Llafazani
+clips. The comparison retains the original threshold.
+
+| Source and outcome at the current threshold | n | Median decoded seconds | Median low-energy audio | Median padding |
+| --- | ---: | ---: | ---: | ---: |
+| Common Voice correct | 282 | 5.58 | 38.50% | 58.19% |
+| Common Voice flagged AI | 168 | 4.32 | 40.43% | 67.61% |
+| MMS-TTS detected | 70 | 2.69 | 28.32% | 79.84% |
+| MMS-TTS missed | 80 | 4.90 | 23.41% | 63.35% |
+| CosyVoice3 detected | 150 | 3.12 | 12.27% | 76.59% |
+| Llafazani detected | 149 | 3.34 | 12.84% | 74.94% |
+| Llafazani missed | 1 | 7.27 | 11.73% | 45.55% |
+
+Low energy is the sample-weighted share of the decoded mono waveform in
+nonoverlapping 20 ms windows at least 40 dB below the clip's peak frame
+RMS. This is a proxy for silence. Padding measures the share of the 1,337
+model input frames appended after log-Mel extraction. Across the 450
+Common Voice clips, 326 header estimates exceeded the measured feature
+length by one to three frames. The padding statistics use measured lengths.
+
+Shorter clips received higher AI scores within Common Voice (Spearman
+`ρ = −0.408` for duration) and especially within MMS-TTS (`ρ = −0.963`).
+Low-energy fraction had weaker positive associations with score
+(`ρ = +0.116` and `+0.304`, respectively). Duration and padding are coupled by
+the fixed input width. These are descriptive associations, with no separate
+effect estimated for silence, duration or padding.
+
+The local artifacts are [per-clip logits, scores and measurements](runs/v1_cnn_seed42/run_yuy15c1v/validation_error_audit/per_clip.jsonl),
+[full threshold sweep](runs/v1_cnn_seed42/run_yuy15c1v/validation_error_audit/threshold_sweep.csv),
+[threshold plot](runs/v1_cnn_seed42/run_yuy15c1v/validation_error_audit/threshold_tradeoffs.png)
+and [summary with quartiles](runs/v1_cnn_seed42/run_yuy15c1v/validation_error_audit/summary.json).
+The [listening queue](runs/v1_cnn_seed42/run_yuy15c1v/validation_error_audit/listening_errors.csv)
+contains five Common Voice false alarms and five MMS-TTS misses at evenly
+spaced ranks of absolute distance from the cutoff. Listening remains pending.
+
+The [padding comparison below](#v1-cnn-validation-padding-comparison--2026-12-07)
+measured paired score and decision changes at the original threshold.
+
+## v1 CNN validation padding comparison — 2026-12-07
+
+The frozen epoch-8 checkpoint scored the same 900 validation clips in the
+original order at threshold `0.5282939757316055`. The 1,337-frame baseline
+reproduced all archived probabilities exactly. Both variants reused the
+same decoded log-Mel features. The second variant used the same padding
+operation with 264 additional right-padding frames at −100 dB (−1 after
+normalization). For all 900 clips, the first 1,337 frames were bitwise
+identical and every additional frame had the padding value. The model
+accepted both input widths and the run used validation inference only.
+
+| Frames | Confusion matrix | Balanced accuracy |
+| ---: | --- | ---: |
+| 1,337 | `[[282, 168], [81, 369]]` | 72.33% |
+| 1,601 | `[[239, 211], [60, 390]]` | 69.89% |
+
+Matrix rows are actual labels and columns are predictions, in human, AI order.
+
+| Source | Predicted AI at 1,337 | Predicted AI at 1,601 | Human → AI | AI → human | Mean change in AI probability (pp) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Common Voice | 168/450 | 211/450 | 43 | 0 | +2.37 |
+| CosyVoice3 | 150/150 | 150/150 | 0 | 0 | −0.07 |
+| Llafazani | 149/150 | 150/150 | 1 | 0 | +0.99 |
+| MMS-TTS | 70/150 | 90/150 | 20 | 0 | +2.30 |
+| Total | 537/900 | 601/900 | 64 | 0 | +1.72 |
+
+Positive deltas mean a higher AI probability with 1,601 frames. Scores
+increased on 747 clips and decreased on 153. The observed per-clip delta
+ranged from −2.59 to +5.80 percentage points. At the fixed threshold,
+the additional padding produced 43 more false alarms and 21 additional
+AI detections. Balanced accuracy fell by 2.44 percentage points. This
+measures sensitivity to input padding for this checkpoint and validation set.
+
+- [Per-clip probabilities, deltas and decisions](runs/v1_cnn_seed42/run_yuy15c1v/validation_padding_comparison/per_clip.csv).
+- [Verified results and input hashes](runs/v1_cnn_seed42/run_yuy15c1v/validation_padding_comparison/summary.json).
+
+## v1 CNN with masked pooling — 2026-12-07
+
+The experiment uses the same v1 manifest, seed 42, log-Mel preprocessing,
+8 epochs, batch size 24, Adam learning rate 0.001 and unweighted BCE as the
+baseline. Model training uses the 7,200 train clips. Checkpoint and threshold
+selection use the 900 validation clips and the original ranking rules.
+
+The model carries the actual decoded log-Mel length for each clip through
+the pipeline. MaxPool2d with stride 2 retains complete pairs, so the valid
+length after pooling is `floor(length / 2)`. The final mean divides the sum
+of valid activations by the number of valid time-frequency positions.
+
+Before training, the seed-42 initialization was evaluated on all 900
+validation clips at 1,337 and 1,601 frames. Both inputs had bitwise identical
+shared frames. The additional 264 frames contained normalized padding at −1.
+
+| Pre-training measurement | Final pooling mask | Final pooling and second-convolution input masks |
+| --- | ---: | ---: |
+| Maximum absolute valid activation difference after MaxPool2d | 0 | 0 |
+| Maximum absolute valid activation difference after the second convolution and ReLU | 0.12918383 | 0 |
+| Maximum absolute logit difference | 0.00001484155655 | 0 |
+
+The pooling-only variant exceeded the absolute logit tolerance of `1e-5`
+on one Common Voice clip, `common_voice_sq_40870447.mp3`, with 1,336 valid
+frames. At 1,337 input frames, its 668 valid pooled positions reach the
+second convolution's implicit zero boundary. At 1,601 input frames, the
+last valid position can receive a nonzero contribution from an additional
+pooled padding position. The trained variant zeros invalid pooled positions
+before the second convolution and excludes them from the final mean. The
+first convolution still sees the original padded log-Mel input. These
+checks measure invariance to the two tested widths.
+
+- [Pre-training probe results](runs/v1_cnn_masked_seed42/pretraining_probe.json).
+- [Per-clip probe deltas and measured frame counts](runs/v1_cnn_masked_seed42/pretraining_probe.csv).
+
+All eight epochs completed. The baseline and masked runs matched the
+manifest SHA-256 `661dce4ac43b4f8f518f7927292ae4aca46f4de434a37b7adb424990046cbe6b`,
+initial weights, per-epoch shuffle hashes, optimizer, loss and software
+versions. Epochs 6 and 7 tied on validation balanced accuracy. Epoch 6
+had lower validation BCE (0.39029 versus 0.39474) and was selected at
+threshold `0.5026289727108639`. The baseline retained epoch 8 and
+threshold `0.5282939757316055`. Each threshold stayed fixed across widths.
+
+| Model | Frames | Balanced accuracy | Confusion matrix | Common Voice false alarms | MMS-TTS detected | CosyVoice3 detected | Llafazani detected |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| Baseline | 1,337 | 72.33% | `[[282, 168], [81, 369]]` | 168/450 | 70/150 | 150/150 | 149/150 |
+| Baseline | 1,601 | 69.89% | `[[239, 211], [60, 390]]` | 211/450 | 90/150 | 150/150 | 150/150 |
+| Masked | 1,337 | 82.22% | `[[373, 77], [83, 367]]` | 77/450 | 82/150 | 136/150 | 149/150 |
+| Masked | 1,601 | 82.22% | `[[373, 77], [83, 367]]` | 77/450 | 82/150 | 136/150 | 149/150 |
+
+Matrix rows are actual labels and columns are predictions, in human, AI
+order. At 1,337 frames, masking improved balanced accuracy by 9.89
+percentage points and reduced false alarms by 91. It detected 12 more
+MMS-TTS clips and 14 fewer CosyVoice3 clips, with 367 total AI detections
+versus 369 for the baseline. These metrics describe the validation set
+used for checkpoint and threshold selection.
+
+The saved checkpoints were replayed on all 900 validation clips in the
+same order at both widths. The baseline reproduced its archived
+1,337-frame scores exactly. With more padding, the baseline changed
+64 decisions from human to AI (43 Common Voice, 20 MMS-TTS, one
+Llafazani) and zero in the reverse direction. Its maximum absolute
+probability change was 5.80 percentage points. The masked checkpoint
+returned identical logits and probabilities at both widths for every
+clip and had zero changes in either direction. All input prefixes
+matched bitwise. Both CSVs were independently checked against the
+manifest order, fixed thresholds, confusion matrices and decision flips.
+
+The run took 19 min 10 s including log-Mel preparation and training,
+and 20 min 47 s including the probe and checkpoint verification. The
+baseline checkpoint SHA-256 remained
+`c969ba71d2bf9a394d4e1a8fbb9cac1b7dbe300c6f0be4e3cc964cf6785cc4ca`.
+The masked checkpoint SHA-256 is
+`894dc1777224d7a673596a8c03c6d60fe22638a4f7fa4adfae5d9f67c8d45697`.
+Test audio decoded was zero.
+
+- [Comparison report](runs/v1_cnn_masked_seed42/run_bucx2blu/comparison.json).
+- [Masked checkpoint](runs/v1_cnn_masked_seed42/run_bucx2blu/checkpoint.pt) and [training history](runs/v1_cnn_masked_seed42/run_bucx2blu/training_history.json).
+- [Baseline per-clip predictions](runs/v1_cnn_masked_seed42/run_bucx2blu/baseline_padding.csv) and [masked per-clip predictions](runs/v1_cnn_masked_seed42/run_bucx2blu/masked_padding.csv).
+
+## v1 CNN paired baseline and masked runs for seeds 42–44
+
+The replication reuses the archived seed-42 runs and adds paired runs
+for seeds 43 and 44. For each new pair, the frozen v1 manifest contains
+7,200 train and 900 validation clips. All manifest audio hashes were
+verified. The runs share the decoded log-Mel arrays in memory and use
+1,337 frames, batch size 24, eight epochs, Adam at 0.001 and unweighted
+BCE. Within a seed, the baseline and masked runs verify matching initial
+state hashes and all eight shuffle hashes. The masked arm uses the
+seed-42 architecture with both the second-convolution input mask and
+masked final pooling.
+
+Each checkpoint and threshold is selected using the original validation
+ranking rules. Each new checkpoint's 1,337- and 1,601-frame replays use
+its own fixed threshold and the same validation order. Paired differences
+are masked minus baseline at 1,337 frames. Their standard deviation is
+the sample standard deviation over the three seed differences.
+
+All four new training runs and their validation replays completed on
+2026-12-08. The replication took 57 min 35 s, including hash verification,
+log-Mel preparation, training and replays. The seed-42 checkpoint hashes
+matched the archived values before and after the replication. Test audio
+decoded was zero.
+
+| Seed | Model | Epoch | Threshold | Balanced accuracy | Common Voice false alarms | MMS-TTS detected | CosyVoice3 detected | Llafazani detected |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 42 | Baseline | 8 | `0.5282939757316055` | 72.33% | 168/450 | 70/150 | 150/150 | 149/150 |
+| 42 | Masked | 6 | `0.5026289727108639` | 82.22% | 77/450 | 82/150 | 136/150 | 149/150 |
+| 43 | Baseline | 5 | `0.493241073655739` | 76.78% | 128/450 | 76/150 | 149/150 | 144/150 |
+| 43 | Masked | 7 | `0.5484692578868762` | 82.78% | 66/450 | 75/150 | 136/150 | 150/150 |
+| 44 | Baseline | 1 | `0.5205404668514324` | 62.89% | 205/450 | 53/150 | 150/150 | 118/150 |
+| 44 | Masked | 7 | `0.6505839189001069` | 83.11% | 37/450 | 52/150 | 134/150 | 149/150 |
+
+Paired changes at 1,337 frames use percentage points for balanced accuracy
+and clip counts for the other metrics.
+
+| Seed | Balanced accuracy (pp) | Common Voice false alarms | MMS-TTS detections | CosyVoice3 detections | Llafazani detections |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 42 | +9.89 | -91 | +12 | -14 | 0 |
+| 43 | +6.00 | -62 | -1 | -13 | +6 |
+| 44 | +20.22 | -168 | -1 | -16 | +31 |
+| Mean | +12.04 | -107.00 | +3.33 | -14.33 | +12.33 |
+| Sample SD | 7.35 | 54.78 | 7.51 | 1.53 | 16.44 |
+
+Balanced accuracy improved for all three seeds and Common Voice false
+alarms fell for all three. CosyVoice3 detections fell in every pair.
+MMS-TTS detections improved for seed 42 and fell by one clip for seeds
+43 and 44. These are descriptive results on the same validation set used
+for checkpoint and threshold selection.
+
+| Seed | Model | Balanced accuracy, 1,337 → 1,601 | Confusion matrix, 1,337 → 1,601 | Human → AI | AI → human | Max absolute logit change | Max probability change (pp) |
+| ---: | --- | --- | --- | ---: | ---: | ---: | ---: |
+| 43 | Baseline | 76.78% → 75.89% | `[[322,128],[81,369]]` → `[[282,168],[49,401]]` | 72 | 0 | 0.052815 | 1.2996 |
+| 43 | Masked | 82.78% → 82.78% | `[[384,66],[89,361]]` → `[[384,66],[89,361]]` | 0 | 0 | 0.000000 | 0.0000 |
+| 44 | Baseline | 62.89% → 61.44% | `[[245,205],[129,321]]` → `[[189,261],[86,364]]` | 99 | 0 | 0.007185 | 0.1795 |
+| 44 | Masked | 83.11% → 83.11% | `[[413,37],[115,335]]` → `[[413,37],[115,335]]` | 0 | 0 | 0.000000 | 0.0000 |
+
+Confusion matrix rows are actual labels and columns are predictions, in
+human, AI order. The first 1,337 frames matched bitwise for all 900 clips.
+The extra 264 frames were normalized padding at −1. Both masked checkpoints
+gave identical logits and probabilities at the two widths. At the fixed
+threshold, the seed-43 baseline moved 72 decisions from human to AI and
+the seed-44 baseline moved 99.
+
+| Seed | Model | Common Voice false alarms, 1,337 → 1,601 | MMS-TTS | CosyVoice3 | Llafazani |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 43 | Baseline | 128 → 168 | 76 → 102 | 149 → 150 | 144 → 149 |
+| 43 | Masked | 66 → 66 | 75 → 75 | 136 → 136 | 150 → 150 |
+| 44 | Baseline | 205 → 261 | 53 → 76 | 150 → 150 | 118 → 138 |
+| 44 | Masked | 37 → 37 | 52 → 52 | 134 → 134 | 149 → 149 |
+
+The replays were checked independently against the validation manifest order,
+checkpoint hashes, fixed thresholds, confusion matrices and decision flips.
+The paired differences and sample standard deviations were recomputed from
+the saved results. All 18 targeted unit tests passed.
+
+- [Aggregate report with seed-42 references and paired statistics](runs/v1_cnn_masked_seed_comparison/summary.json).
+- Seed 43 [paired report](runs/v1_cnn_masked_seed_comparison/seed_43/comparison.json), [baseline checkpoint](runs/v1_cnn_masked_seed_comparison/seed_43/baseline/run_k8ztog9g/checkpoint.pt), [masked checkpoint](runs/v1_cnn_masked_seed_comparison/seed_43/masked/run_zx6056s5/checkpoint.pt), [baseline per-clip replay](runs/v1_cnn_masked_seed_comparison/seed_43/baseline_padding.csv) and [masked per-clip replay](runs/v1_cnn_masked_seed_comparison/seed_43/masked_padding.csv).
+- Seed 44 [paired report](runs/v1_cnn_masked_seed_comparison/seed_44/comparison.json), [baseline checkpoint](runs/v1_cnn_masked_seed_comparison/seed_44/baseline/run_vo82cioc/checkpoint.pt), [masked checkpoint](runs/v1_cnn_masked_seed_comparison/seed_44/masked/run_y6txky25/checkpoint.pt), [baseline per-clip replay](runs/v1_cnn_masked_seed_comparison/seed_44/baseline_padding.csv) and [masked per-clip replay](runs/v1_cnn_masked_seed_comparison/seed_44/masked_padding.csv).

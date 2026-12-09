@@ -2,6 +2,7 @@
 
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
+from functools import partial
 import hashlib
 from importlib.metadata import version
 import json
@@ -80,22 +81,29 @@ def load_audio_manifest(root: Path, manifest_path: Path = MANIFEST) -> tuple[dic
     return samples, counts, digest
 
 
-def _make_batches(samples: list[AudioSample], frames: int, batch_size: int):
+def _make_batches(samples: list[AudioSample], frames: int, batch_size: int, *, include_lengths=False,
+                  mel_cache: dict[Path, np.ndarray] | None = None):
     spectrograms = []
     for sample in samples:
-        waveform, _ = load_mono_16khz(sample.path)
-        mel = log_mel(waveform)
+        mel = mel_cache.get(sample.path) if mel_cache is not None else None
+        if mel is None:
+            waveform, _ = load_mono_16khz(sample.path)
+            mel = log_mel(waveform)
+            if mel_cache is not None:
+                mel_cache[sample.path] = mel
         if mel.shape[1] > frames:
             raise ValueError(f"Log-Mel would need truncation: {sample.path}")
         if not np.isfinite(mel).all():
             raise ValueError(f"Nonfinite log-Mel: {sample.path}")
         spectrograms.append(mel)
     labels = torch.tensor([sample.label for sample in samples], dtype=torch.float32)
+    lengths = torch.tensor([mel.shape[-1] for mel in spectrograms]) if include_lengths else None
 
     def batches(order: torch.Tensor):
         for indices in order.split(batch_size):
             features = pad_log_mels([spectrograms[index] for index in indices.tolist()], frames=frames)
-            yield torch.from_numpy(features).contiguous(memory_format=torch.channels_last), labels[indices]
+            batch = torch.from_numpy(features).contiguous(memory_format=torch.channels_last), labels[indices]
+            yield batch if lengths is None else (*batch, lengths[indices])
 
     return labels, batches
 
@@ -124,6 +132,9 @@ def select_threshold(scores: np.ndarray, labels: np.ndarray, sources: list[str])
     threshold = float(max(candidates, key=rank))
     tn, tp = counts(threshold)
     prediction = scores >= threshold
+    synthetic_sources = {"MMS-TTS", "CosyVoice3"} | {
+        source for source, is_positive in zip(sources, positive, strict=True) if is_positive
+    }
     fn_by_source = Counter(
         source for source, missed in zip(sources, ~prediction & positive, strict=True) if missed
     )
@@ -134,21 +145,23 @@ def select_threshold(scores: np.ndarray, labels: np.ndarray, sources: list[str])
         "human_recall": tn / n_negative,
         "ai_recall": tp / n_positive,
         "confusion_matrix": [[tn, n_negative - tn], [n_positive - tp, tp]],
-        "synthetic_as_human": {source: fn_by_source[source] for source in ("MMS-TTS", "CosyVoice3")},
+        "synthetic_as_human": {source: fn_by_source[source] for source in sorted(synthetic_sources)},
     }
 
 
 def train_baseline(
     root: Path, config: TrainingConfig, output_dir: Path,
     manifest_path: Path = MANIFEST,
-    *, sample_weights: dict[Path, float] | None = None,
+    *, sample_weights: dict[Path, float] | None = None, manifest_loader=None, epoch_callback=None,
+    model_factory=SmallCNN, include_lengths=False, mel_cache: dict[Path, np.ndarray] | None = None,
 ) -> tuple[dict, Path]:
     """Train on the fixed train split and save the highest-ranked validation checkpoint."""
     if min(config.epochs, config.batch_size, config.cpu_threads, config.mel_frames) < 1:
         raise ValueError("Training counts must be positive.")
     if not 0 < config.learning_rate < float("inf"):
         raise ValueError("Learning rate must be finite and positive.")
-    samples, counts, digest = load_audio_manifest(root, manifest_path)
+    loader = load_audio_manifest if manifest_loader is None else manifest_loader
+    samples, counts, digest = loader(root, manifest_path)
     train_weights = None
     if sample_weights is not None:
         if sample_weights.keys() != {sample.path for sample in samples["train"]}:
@@ -160,7 +173,7 @@ def train_baseline(
     torch.manual_seed(config.seed)
     torch.use_deterministic_algorithms(True)
     order_rng = torch.Generator().manual_seed(config.seed)
-    model = SmallCNN().cpu().to(memory_format=torch.channels_last)
+    model = model_factory().cpu().to(memory_format=torch.channels_last)
     initial_state = hashlib.sha256()
     for name, tensor in model.state_dict().items():
         initial_state.update(name.encode("utf-8") + b"\0")
@@ -170,8 +183,11 @@ def train_baseline(
     loss_fn = nn.BCEWithLogitsLoss()
 
     print("Preparing log-Mel features for train and validation.", flush=True)
-    train_labels, train_batches = _make_batches(samples["train"], config.mel_frames, config.batch_size)
-    val_labels, val_batches = _make_batches(samples["validation"], config.mel_frames, config.batch_size)
+    make_batches = _make_batches
+    if include_lengths or mel_cache is not None:
+        make_batches = partial(_make_batches, include_lengths=include_lengths, mel_cache=mel_cache)
+    train_labels, train_batches = make_batches(samples["train"], config.mel_frames, config.batch_size)
+    val_labels, val_batches = make_batches(samples["validation"], config.mel_frames, config.batch_size)
     val_order = torch.arange(len(val_labels))
     val_sources = [sample.source for sample in samples["validation"]]
 
@@ -185,11 +201,11 @@ def train_baseline(
         loss_weight_sum = 0.0
         order = torch.randperm(len(train_labels), generator=order_rng)
         epoch_order_hashes.append(hashlib.sha256(order.numpy().tobytes()).hexdigest())
-        for (features, labels), indices in zip(
+        for (features, labels, *model_args), indices in zip(
             train_batches(order), order.split(config.batch_size), strict=True
         ):
             optimizer.zero_grad(set_to_none=True)
-            logits = model(features).squeeze(1)
+            logits = model(features, *model_args).squeeze(1)
             if train_weights is None:
                 loss = loss_fn(logits, labels)
                 batch_weight_sum = len(labels)
@@ -211,8 +227,8 @@ def train_baseline(
         val_loss = 0.0
         scores = []
         with torch.inference_mode():
-            for features, labels in val_batches(val_order):
-                logits = model(features).squeeze(1)
+            for features, labels, *model_args in val_batches(val_order):
+                logits = model(features, *model_args).squeeze(1)
                 loss = loss_fn(logits, labels)
                 if not torch.isfinite(loss):
                     raise ValueError(f"Nonfinite validation loss in epoch {epoch}.")
@@ -242,11 +258,13 @@ def train_baseline(
             f"balanced accuracy {metrics['balanced_accuracy']:.4f} | threshold {metrics['threshold']:.6f}{timing}",
             flush=True,
         )
+        if epoch_callback is not None:
+            epoch_callback(epoch_result)
 
     if hashlib.sha256((root / manifest_path).read_bytes()).hexdigest() != digest:
         raise ValueError("Audio manifest changed during training.")
     result = {
-        "model": "SmallCNN",
+        "model": type(model).__name__,
         "device": "cpu",
         "configuration": asdict(config),
         "initial_state_sha256": initial_state.hexdigest(),

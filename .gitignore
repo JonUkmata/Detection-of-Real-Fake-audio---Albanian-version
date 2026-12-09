@@ -30,6 +30,7 @@ Thumbs.db
 data/raw/
 data/interim/
 data/processed/
+/data/manifests/final_split_5000_v1.jsonl
 llafazani-vleresimet*.csv
 
 # Local environment inventories and resolver reports may contain machine paths

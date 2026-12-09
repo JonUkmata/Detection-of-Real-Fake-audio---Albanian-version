@@ -299,3 +299,30 @@ The dataset, real/generated audio, individual candidate/selection/review CSVs,
 local provenance, model cache and raw environment reports are excluded from Git.
 They must be supplied locally to reproduce the pilot; cloning this repository
 does not provide them. Personal thesis notes are kept outside the repository.
+
+## v1 train and validation workflow
+
+The local v1 sentence manifest is `data/manifests/final_split_5000_v1.jsonl`.
+Restore it and the frozen generator lists from the local archive. The
+[split verifier](scripts/build_final_split_5000.py) and
+[assignment audit notes](PROJECT_STATE.md#verified-v1-generator-assignment--2026-12-09)
+document their inputs, quotas and hashes.
+
+The MMS-TTS, CosyVoice3 and Llafazani batches each have 1,200 train and
+150 validation WAVs. Restore the verified audio and batch ledgers under
+`data/interim/`. The [join script](scripts/build_v1_cnn_manifest.py) builds
+the 7,200-clip train and 900-clip validation audio manifest, using the
+CosyVoice3 hybrid audit for final paths.
+
+[Notebook 13](notebooks/13_v1_cnn_training.ipynb) documents the seed-42
+SmallCNN. The [masked pooling experiment](scripts/compare_masked_v1_cnn.py)
+and the [paired seed comparison](scripts/compare_masked_v1_cnn_seeds.py)
+use the same v1 train and validation data. Preserve the archived runs
+under `runs/` to inspect or reproduce the saved comparisons. The
+[phase results](PROJECT_STATE.md#v1-cnn-paired-baseline-and-masked-runs-for-seeds-4244)
+include validation-only model and threshold selection, fixed-threshold
+padding replays and references to the local evidence.
+
+Full-batch listening and final v1 test evaluation are pending. The
+[Gemini multi-voice restart point](PROJECT_STATE.md#gemini-multi-voice-pilot-restart)
+records the proposed next experiment.
