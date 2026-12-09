@@ -15,10 +15,12 @@ __pycache__/
 # Jupyter checkpoints
 .ipynb_checkpoints/
 
-# Environment variables and secrets
+# Local credentials and environment overrides
 .env
 .env.*
-!.env.example
+.envrc
+.envrc.*
+!/.env.example
 
 # IDE and operating system files
 .vscode/
