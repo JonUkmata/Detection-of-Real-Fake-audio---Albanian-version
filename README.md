@@ -2,11 +2,12 @@
 
 A Bachelor's thesis project developing a system to classify Albanian speech as
 **Human** or **AI-generated** using deep learning. The repository documents
-the provisional dataset workflow and the completed baseline CNN experiments.
+the provisional baseline experiments and the v1 train/validation workflow.
 
 ## Current status
 
-Phase 1 — Dataset Collection & Analysis.
+The v1 train/validation phase is complete. Earlier pilot and baseline
+milestones are listed below.
 
 - **Completed:** read-only Common Voice 27.0 Albanian metadata audit and notebook
   exploration, including speaker concentration, supplied-split text overlap,
@@ -31,8 +32,8 @@ Phase 1 — Dataset Collection & Analysis.
   increased mean paired balanced accuracy by 5.33 percentage points in
   validation and 2.00 in test. It also increased the number of human clips
   labeled as AI in all three test pairs.
-- **Pending:** the complete Gemini evaluation, final thesis dataset splits
-  and application.
+- **Pending:** full-batch listening, final v1 test evaluation, the Gemini
+  listening pilot with five voices and the application.
 
 See the [exploration notebook](notebooks/01_dataset_exploration.ipynb),
 [reference metadata audit](reports/common_voice_27_sq_metadata_audit.json),
@@ -169,6 +170,30 @@ clipping-free audio, human origin or objective transcript accuracy.
 Supplied Common Voice splits have speaker imbalance and some
 normalized-text overlap; final leakage-safe evaluation remains to be designed.
 
+## Baseline replay from a clean checkout
+
+The provisional baseline was recorded at commit `973c225`. Run commands
+from the repository root with the archived inputs named below. Fresh
+training creates new runs, while the replay steps use the pinned artifacts.
+
+| Step | Command or entry point | Required local inputs | Output and location |
+| --- | --- | --- | --- |
+| 1. Set up the CPU kernel | Follow [Environment and setup](#environment-and-setup), then run `./.venv313/Scripts/python.exe -B -m unittest discover -s tests -v`. | Python 3.13.7, the CPU PyTorch wheel and the pinned requirements | Local environment, registered kernel and test output. |
+| 2. Supply the source and split | `./.venv313/Scripts/python.exe -B -m scripts.audit_common_voice data/raw/common_voice_27_sq` | Common Voice 27.0 Albanian under `data/raw/` for the metadata audit. Restore `data/interim/provisional_split_1500_001/manifest.jsonl` and its split report for the later steps. | The audit reports to stdout. The exact provisional split comes from the archive. |
+| 3. Restore the three audio sources | Restore the real Common Voice recordings and the archived MMS-TTS and CosyVoice3 WAVs and reports. | Pinned split, raw clips and archived synthetic inputs under `data/interim/baseline_tts_batch_001/` and the pilot directories | The saved audio paths and hashes remain available to the manifest and notebooks. |
+| 4. Supply the audio manifest | Restore the archived manifest and audit. To rebuild from the pinned inputs with the destination absent, run `./.venv313/Scripts/python.exe -B -m scripts.build_baseline_audio_manifest`. | The 500 baseline rows, Common Voice audio and duration metadata, and the two completed TTS reports at their pinned hashes with the matching WAVs | `audio_manifest.jsonl` and `audio_audit.json` under `data/interim/baseline_audio_1500_001/`. |
+| 5. Check and train | [Notebook 06](notebooks/06_baseline_cnn_smoke_test.ipynb), then [Notebook 07](notebooks/07_baseline_cnn_training.ipynb) | 06 uses the 20 train pilot texts and the three local audio sources. 07 uses the pinned 1,500-audio manifest, training audio and validation audio. | 06 records smoke-test checks. 07 creates a fresh `runs/baseline_cnn/run_*/` with `checkpoint.pt` and `training_history.json`. |
+| 6. Reproduce the diagnostics and validation comparison | [08](notebooks/08_duration_diagnostic.ipynb), [09](notebooks/09_mp3_robustness.ipynb), [10](notebooks/10_duration_weighted_cnn.ipynb) and [11](notebooks/11_duration_weighting_seed_comparison.ipynb) | Archived seed-42 baseline checkpoint and history, pinned audio audit and manifest. 11 also requires the original weighted seed-42 run and its saved validation comparison. | Duration diagnostics, MP3 predictions, training weights and new local weighted or comparison run directories under `runs/`. |
+| 7. Evaluate the frozen models | [Notebook 12](notebooks/12_duration_weighting_test_evaluation.ipynb) | Notebook 11's archived summary, all six checkpoints/histories, 225 test clips and the historic seed-42 test report | Fixed configuration, metrics and predictions in `runs/duration_weighting_test_evaluation/evaluation_*/`. |
+
+Before replay, verify SHA-256 for the archived sentence manifest
+(`d1f6a7d08056fc0ea76a0bfc34c528b280b518e588eaed5ad58ed618581925f8`)
+and audio manifest
+(`10314d8645bf15420923678dd20d61a3a8cd9477358779f202fc9a1ecd1618dd`).
+Notebook cells document additional archived hashes and paths. Keep new runs
+separate and record their own manifests, checkpoints and results. See the
+[baseline closure and current limits](PROJECT_STATE.md#verified-documentation-status).
+
 ## Baseline CNN experiments
 
 Use the Windows CPU environment described above and start each notebook from a
@@ -178,10 +203,13 @@ one clip each from MMS-TTS and CosyVoice3.
 
 1. Supply the pinned local sentence manifest at
    `data/interim/provisional_split_1500_001/manifest.jsonl` and the underlying
-   recordings and TTS reports. The synthesis probe and batch entry points are
-   `scripts.run_baseline_tts_probe`, `scripts.run_baseline_mms_tts` and
-   `scripts.supervise_baseline_cosyvoice3`. The CosyVoice3 run also requires its
-   existing local interpreter, model cache and runner recorded in the scripts.
+   recordings and TTS reports. For a separate synthesis experiment, the
+   entry points are `scripts.run_baseline_tts_probe`, `scripts.run_baseline_mms_tts`
+   and `scripts.run_baseline_cosyvoice3`. CosyVoice3 uses its local pilot
+   interpreter, model cache and runner. The optional supervisor takes the
+   PID of a running CosyVoice3 worker and can update the project and private
+   experiment notes after verification. Keep newly synthesized inputs and
+   their provenance separate from the pinned archived replay.
 2. To rebuild the audio manifest from those existing inputs, use
    `./.venv313/Scripts/python.exe -B -m scripts.build_baseline_audio_manifest`.
    The builder expects a new output directory. The notebooks verify the pinned
@@ -203,10 +231,10 @@ needs its own run references and provenance. A clone supplies the code and
 saved aggregate outputs. The local manifests, WAVs, checkpoints, histories,
 predictions and Gemini batch tools are supplied separately.
 
-The local Gemini pilot passed author listening review on all six clips. The
-Gemini test batch, used to check a generator absent from training on the
-existing provisional test sentences, is paused at 7/75 WAVs. The resume
-command and progress file are recorded in [project state](PROJECT_STATE.md#gemini-on-the-existing-baseline-test-sentences--2026-12-01).
+The historical Gemini Kore pilot passed author listening review on all six
+clips, and the follow-up on the provisional test sentences reached 7/75 WAVs.
+The [separate listening pilot plan](PROJECT_STATE.md#gemini-multi-voice-pilot-restart)
+uses five voices with four shared sentences outside v1.
 
 ## Existing local real-audio review workflow
 
@@ -245,6 +273,32 @@ browser progress was not inspected. The exact listening date/order is unproven;
 Phase 1 remains in progress. Next discuss data expansion and a leakage-safe
 speaker/text-aware split protocol before new synthesis or training. No final
 dataset, implemented pilot-text isolation or final splits are claimed.
+
+> Historical scope. The preceding paragraph records the state at the earlier
+> real-audio review. The provisional split and CNN have since been completed.
+> See the [baseline replay workflow](#baseline-replay-from-a-clean-checkout) and
+> [current status](PROJECT_STATE.md#verified-documentation-status).
+
+## Local Common Voice audio-quality review
+
+The [quality review](scripts/real_audio_quality_review.html) uses the same 51
+pilot recordings as Notebook 05. It records noise, silence and clipping,
+with an optional note. Its ratings are separate from the transcript-match
+review documented in that notebook.
+
+Run the dedicated localhost server from the repository root with the existing
+review manifest and Common Voice release in place.
+
+```powershell
+.\.venv313\Scripts\python.exe -B -m scripts.real_audio_quality_review
+```
+
+Open `http://127.0.0.1:8767/`. Use **Space** to play or pause and **Enter**
+to mark all three criteria as passing. For a separate rating on each
+criterion, use the form. Progress is stored in the browser profile for
+the same manifest and origin. Export the local CSV to
+`data/interim/real_audio_listening_review_001/`. Stop the server with
+**Ctrl+C**. The quality review uses its own browser storage.
 
 ## Local CosyVoice3 Albanian listening review
 

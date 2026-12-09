@@ -1543,12 +1543,13 @@ events. The manifest, log and WAVs are Git-ignored.
 <a id="gemini-multi-voice-pilot-restart"></a>
 ## Gemini multi-voice pilot restart — 2026-12-09
 
-The author confirmed a **US$5 Prepay** payment. The next step is to agree on
-several Gemini voices, a short common Albanian text set outside the frozen v1
-assignments, fixed delivery settings and a listening rubric. Compare matched
-texts across voices for intelligibility and text agreement. Preserve the
-existing Kore recordings as historical evidence, with the older 7/75
-detector experiment kept under its own protocol.
+The author confirmed a **US$5 Prepay** payment. The planned listening pilot
+uses five Gemini voices and the same four Albanian sentences outside the
+v1 manifest. Keep delivery settings fixed for all 20 planned clips and
+compare intelligibility and text agreement by listening. The decision on
+generating 1,350 clips follows the listening review. The existing Kore
+recordings and the older 7/75 detector experiment remain historical evidence
+under their own protocol.
 
 The multi-voice pilot is pending. This closure made zero Gemini API calls and
 ran zero final-test inference. Keep credentials and payment details out of
