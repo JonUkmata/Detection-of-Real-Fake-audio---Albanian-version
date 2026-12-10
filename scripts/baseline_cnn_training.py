@@ -154,6 +154,7 @@ def train_baseline(
     manifest_path: Path = MANIFEST,
     *, sample_weights: dict[Path, float] | None = None, manifest_loader=None, epoch_callback=None,
     model_factory=SmallCNN, include_lengths=False, mel_cache: dict[Path, np.ndarray] | None = None,
+    train_batch_factory=None,
 ) -> tuple[dict, Path]:
     """Train on the fixed train split and save the highest-ranked validation checkpoint."""
     if min(config.epochs, config.batch_size, config.cpu_threads, config.mel_frames) < 1:
@@ -186,7 +187,10 @@ def train_baseline(
     make_batches = _make_batches
     if include_lengths or mel_cache is not None:
         make_batches = partial(_make_batches, include_lengths=include_lengths, mel_cache=mel_cache)
-    train_labels, train_batches = make_batches(samples["train"], config.mel_frames, config.batch_size)
+    if train_batch_factory is None:
+        train_labels, train_batches = make_batches(samples["train"], config.mel_frames, config.batch_size)
+    else:
+        train_labels, train_batches = train_batch_factory(samples["train"], config)
     val_labels, val_batches = make_batches(samples["validation"], config.mel_frames, config.batch_size)
     val_order = torch.arange(len(val_labels))
     val_sources = [sample.source for sample in samples["validation"]]
@@ -201,9 +205,8 @@ def train_baseline(
         loss_weight_sum = 0.0
         order = torch.randperm(len(train_labels), generator=order_rng)
         epoch_order_hashes.append(hashlib.sha256(order.numpy().tobytes()).hexdigest())
-        for (features, labels, *model_args), indices in zip(
-            train_batches(order), order.split(config.batch_size), strict=True
-        ):
+        batches = train_batches(order) if train_batch_factory is None else train_batches(order, epoch)
+        for (features, labels, *model_args), indices in zip(batches, order.split(config.batch_size), strict=True):
             optimizer.zero_grad(set_to_none=True)
             logits = model(features, *model_args).squeeze(1)
             if train_weights is None:
