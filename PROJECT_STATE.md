@@ -1,21 +1,26 @@
 
 # Project State — Albanian Real/Fake Audio Detection
 
-Last Updated: 2026-12-09
+Last Updated: 2026-12-10
 
 <a id="verified-documentation-status"></a>
 ## Verified status and restart point
 
-The v1 train/validation milestone is closed as of 2026-12-09.
-The entries below also preserve the provisional baseline and pilot history.
+The experiment phase closed on 2026-12-10 with the final v1 evaluation and
+the exploratory source audits recorded below. Earlier entries preserve the
+provisional baseline and pilot history.
 
 | Area | Verified state | Main limit or next step |
 | --- | --- | --- |
 | Provisional dataset | 500 baseline sentences split 350/75/75, each with Common Voice, MMS-TTS and CosyVoice3 audio. The 1,500 audio paths exist. Normalized text and Common Voice speaker IDs do not overlap between the provisional splits. | Speaker independence is measured by metadata IDs. |
-| v1 dataset | 5,000 Common Voice sentences split 4,000/500/500. Each of MMS-TTS, CosyVoice3 and Llafazani has 1,200 assigned train and 150 assigned validation IDs and verified WAVs. | The 500 v1 test IDs have no generator assignments. Full-batch listening is pending for all three generators. |
-| v1 CNN | 7,200 train and 900 validation clips. Across seeds 42–44, masked pooling improved validation balanced accuracy by 12.04 percentage points on average (sample SD 7.35). | Checkpoints and thresholds were selected in validation. Final v1 test evaluation is pending. |
+| v1 dataset | 5,000 Common Voice sentences split 4,000/500/500. Each of MMS-TTS, CosyVoice3 and Llafazani has 1,200 assigned train and 150 assigned validation IDs and verified WAVs. | Full-batch listening for train and validation is pending. |
+| Final v1 test | Both frozen seed-44 checkpoints scored the same 348 clips. Balanced accuracy was 77.87% for the primary model and 79.89% for the paired model. | Author listening review is pending. See the [final results](#final-v1-test-inference). |
+| v1 CNN | 7,200 train and 900 validation clips. Across seeds 42–44, masked pooling improved validation balanced accuracy by 12.04 percentage points on average (sample SD 7.35). | The two seed-44 checkpoints and thresholds were selected in validation before [final scoring](#final-v1-test-inference). |
 | Historical baseline CNN | Notebook 12 fixes six provisional checkpoints for seeds 42–44. Mean paired balanced accuracy gains from duration weighting were +5.33 pp in validation and +2.00 pp in the older test. | The provisional test overlaps the v1 test pool. See the v1 exposure audit below. |
 | Gemini | The author listened to all 80 pilot WAVs from 25 voices and reported no errors. For the train batch, the author approved all 30 voices. | See the [train batch](#gemini-train-batch--2026-12-09) for generation and audit status. |
+| Train-only edge quiet | Seed-42 with-Gemini comparison completed on 900 original validation clips. Balanced accuracy 82.22% → 82.33%. | See the [validation results](#masked-cnn-gemini-edge-quiet-seed42). |
+| Exploratory pilots | OpenAI Realtime reached 6/6 and 49/50 AI detections in two distinct pilots. MMS-TTS reached 29/50 for 12–14 words. The Common Voice pilot produced 21/26 false alarms. | Listening is pending for the 50-clip Realtime extension, the 50-clip MMS-TTS pilot and the 26 Common Voice recordings. |
+| Omnilingual ASR | Metadata audit verified 597 `aln_Latn` clips from two speaker IDs. | The shortest clip exceeds the v1 input width. See the [audit and proposal](#omnilingual-aln-audit). |
 | Possible new sources | Local TikTok material is available for exploratory review. Zani and Azure remain candidate sources. | Confirm provenance, permitted use, labels and a protocol before using external material in an evaluation. |
 
 See the [v1 workflow](README.md#v1-train-and-validation-workflow) for code,
@@ -30,7 +35,11 @@ Deep Learning.
 ## Current Phase
 
 The v1 dataset construction and CNN train/validation phase is closed.
-Batch listening and final v1 test evaluation remain pending.
+Final v1 classifier inference is complete for both frozen seed-44 models.
+The metrics were independently recomputed from the saved predictions.
+The restart point is [07 – Aplikacioni full-stack për detektimin e audios AI](#phase-07-full-stack).
+Its first task is to define the initial version and the flow from audio upload
+to the displayed result. Implementation remains pending.
 
 ### Historical Phase 1 status
 
@@ -2048,16 +2057,620 @@ Pilot-based estimates were US$0.57–0.62. The author confirmed sufficient
 Prepay credit and disabled auto-reload. The runner checks the remaining
 budget before each request.
 
-**Recorded status** `deferred_retry_after`, 13/1,350 verified from
-14 requests. Verified technical probes: Sulafat, Gacrux, Enceladus, Despina, Zephyr.
-Reported usage was 283 input tokens and
-1260 output tokens, with estimated standard
-paid cost US$0.007702. One request for Charon returned HTTP 429. The
-provider's retry deadline is `2026-12-10T08:59:59+01:00`. All 13 published
-clips passed the decoding, format, provenance and SHA-256 audit for this
-attempt. The local resume process is waiting for the provider's deadline.
+**Standard API before the Batch API probe** 18/1,350 verified from
+20 requests. Verified technical probes: Sulafat, Gacrux, Enceladus, Despina, Zephyr.
+Reported usage was 417 input tokens and
+1818 output tokens, with estimated standard
+paid cost US$0.011116. 2 unsuccessful attempts are retained in the request log. The latest recorded issue was http_error (429) for Orus. The provider's retry deadline is `2026-12-10T09:00+01:00`. All published clips passed the final decoding, format, provenance and SHA-256 audit.
 
 The [local audit summary](data/interim/gemini_train_001/summary.json) includes counts for all
 30 voices. The [request log](data/interim/gemini_train_001/progress.jsonl) and all WAVs are
 Git-ignored. The batch uses train only.
+
+### Three-sentence Batch API probe
+
+The Gemini Batch API job `batches/n824t03aroanzepzfq2625ro7kj6g8cs80n2`
+completed in 137.19 seconds from submission. It used the frozen model, delivery
+instruction and assignments for Orus, Alnilam and Schedar. All three returned
+sentence IDs matched the requests, and all three WAVs passed decoding and
+SHA-256 verification. A fresh audit verified 21/1,350 clips, including the
+original 18 with unchanged SHA-256 values. The Batch API reported 41 input
+tokens and 192 audio output tokens, for an estimated Batch cost of US$0.00058625.
+The job completed without a quota error or retry instruction.
+
+The [job ID](data/interim/gemini_train_001/batch_api_probe_001/job.json)
+and [result report](data/interim/gemini_train_001/batch_api_probe_001/report.json)
+are local and Git-ignored. The standard runner is paused by the local
+reservation file. The author approved submission of the remaining 1,329 IDs
+via Batch API. The [continuation report](data/interim/gemini_train_001/batch_api_full_001/report.json)
+tracks the saved job IDs, clip audit and reported usage. The frozen manifest
+and the SHA-256 values of the 21 starting WAVs are pinned in the local plan.
+
+### Batch API continuation
+
+All 1,329 remaining IDs completed in seven Batch API jobs in
+10 minutes 37 seconds from the start of the continuation through the final audit.
+The continuation reported 27,299 input tokens and
+124,317 audio tokens for
+US$0.37977575 at the Batch rate. No continuation jobs or responses
+failed. The final audit decoded all 1,350 WAVs and checked their manifest
+IDs, metadata and SHA-256 hashes. All 21 starting hashes matched and all 30
+voices have 45 clips each. The standard API runner remains paused.
+
+### Gemini train provenance audit and listening sample
+
+All 1,350 Gemini WAVs passed fresh decoding, file-hash and manifest identity
+checks. Each links to a distinct Common Voice clip ID, verified against the
+v1 train row and Common Voice's `validated.tsv`. All 1,350 real-file hashes
+are distinct, and the 950 shared real references also match the joined v1
+manifest hashes. There was zero overlap by sentence ID, normalized text or
+real clip ID against the full v1 validation and test lists (500 each) and
+against the generator-assigned validation subset (450).
+
+Of the 1,350 Gemini sentences, 400 had no synthetic pair in the verified
+joined train set. The other 950 also have a synthetic variant from CosyVoice3
+(317), Llafazani (317) or MMS-TTS (316). Keep one real recording per Common
+Voice clip ID when merging these variants. The combined inventory contains
+4,000 distinct real recordings and 4,950 synthetic clips.
+
+The [listening page](data/interim/gemini_train_001/listening_review_001/review.html)
+contains one clip per voice. Seed 42 selects ten clips from each within-voice
+duration third (range 0.67–6.29 s). Zephyr, Enceladus, Despina, Gacrux and Sulafat
+are marked as absent from the listening pilot. The
+[audit report](data/interim/gemini_train_001/listening_review_001/audit_report.json)
+and [per-ID links](data/interim/gemini_train_001/listening_review_001/real_synthetic_links.jsonl)
+record the checks and synthetic variants. The
+[sample manifest](data/interim/gemini_train_001/listening_review_001/sample.json)
+records the chosen clip IDs and WAV hashes. The author listened to all 30
+samples and reported no issues. All 30 are recorded as pronunciation 2/2
+and text match yes in the [author ratings CSV](data/interim/gemini_train_001/listening_review_001/gemini-train-30-zera-vleresime.csv).
+The CSV matched all 30 entries in the listening list by sentence ID, voice,
+original text and WAV SHA-256. Every rating is 2/2 and yes. CSV SHA-256
+`0e438edc60209ba276f314bccdca7994076f032d2795fed7c6b05511a100baf7`. This result covers the listening sample.
+
+The technical audit qualifies all 1,350 Gemini WAVs for train, with 1,350
+corresponding unique real recordings. Of those, 950 are already referenced
+by the joined train set and 400 extend the real inventory. Gemini training
+was held pending review of this audit. The author then authorized the
+seed-42 masked CNN comparison below.
 <!-- gemini-train-001:end -->
+
+<!-- masked-cnn-gemini-seed42:start -->
+## Masked CNN with and without Gemini, seed 42
+
+The [extended manifest](data/interim/v1_cnn_gemini_001/audio_manifest.jsonl) has SHA-256
+`617c695fac25bbfff4bfce030cc17679c5f779ed64e93a849486a5a93aa79f28`.
+Its [audit](data/interim/v1_cnn_gemini_001/audit.json) verifies 4,000 unique real recordings and 4,950
+synthetics in train. The 950 sentences with two synthetic versions share one
+real clip each. There is zero overlap by sentence ID, normalized text or real
+clip ID with either v1 held-out split. All 900 v1 validation rows, audio hashes
+and their order are identical. The test audio remains reserved for final
+evaluation.
+
+Both runs use the seed-42 v1 boundary and pooling masks, 8 epochs, Adam 0.001,
+batch size 24, CPU with four threads, and the same 1,337-frame input format.
+Log-Mel uses 16 kHz audio, 64 bands, FFT 400, hop 160 and a −100 dB floor.
+The original validation ranking selects the threshold by balanced accuracy,
+then proximity to 0.5, then lower threshold. It selects the epoch by balanced
+accuracy, then lower validation BCE, then earlier epoch.
+
+Training uses per-clip weight `N/(2*n_class)` and a weighted mean per mini-batch.
+With Gemini the weights are 1.11875 for human and 0.9040404040 for AI, each
+class totaling 4,475 before mini-batch normalization. Without Gemini both
+weights are 1.0 with total 3,600 per class. This rerun uses the weighted loss
+path for comparability. The archived v1 result used unweighted BCE.
+Validation BCE remains unweighted in both runs.
+
+| Arm | Epoch | Threshold | Balanced accuracy | Confusion matrix | Common Voice false alarms | MMS-TTS recall | CosyVoice3 recall | Llafazani recall |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| Without Gemini | 6 | `0.5026288535048461` | 82.22% | `[[373, 77], [83, 367]]` | 77/450 | 82/150 (54.67%) | 136/150 (90.67%) | 149/150 (99.33%) |
+| With Gemini | 7 | `0.4499451536299294` | 82.22% | `[[375, 75], [85, 365]]` | 75/450 | 80/150 (53.33%) | 136/150 (90.67%) | 149/150 (99.33%) |
+
+Rows of the confusion matrix are actual labels and columns are predictions
+in human, AI order. The change in balanced accuracy is
++0.00 percentage points. The change in Common
+Voice false alarms is -2. The expanded
+set adds 400 real recordings and uses 373 batches per epoch versus 300 for
+the control. This is a single-seed comparison on the validation set used for
+model selection. No Gemini clips are present in validation, so the
+comparison does not estimate recall on unseen Gemini audio.
+
+- [with_gemini checkpoint](runs/v1_cnn_masked_gemini_seed42/with_gemini/run_w6zyqw2r/checkpoint.pt) and [validation scores](runs/v1_cnn_masked_gemini_seed42/with_gemini/run_w6zyqw2r/validation_predictions.jsonl).
+- [control_no_gemini checkpoint](runs/v1_cnn_masked_gemini_seed42/control_no_gemini/run_p_gq8wwr/checkpoint.pt) and [validation scores](runs/v1_cnn_masked_gemini_seed42/control_no_gemini/run_p_gq8wwr/validation_predictions.jsonl).
+- [Comparison report](runs/v1_cnn_masked_gemini_seed42/comparison.json) and
+  [independent validation replay summary](runs/v1_cnn_masked_gemini_seed42/validation_comparison_verified.json).
+<!-- masked-cnn-gemini-seed42:end -->
+
+<!-- masked-cnn-gemini-diagnostic:start -->
+### Masked CNN validation diagnostics, seed 42
+
+This analysis uses the two checkpoints' archived decisions on the same 900
+validation clips and their stored thresholds (0.5026288535048461 without Gemini,
+0.44994515362992943 with Gemini). The checkpoint and prediction hashes,
+manifest order and confusion matrices were verified. Test audio was untouched.
+
+| Model | Both correct | Real only wrong | MMS-TTS only wrong | Both wrong | MMS-TTS score higher |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Without Gemini | 66 | 16 | 58 | 10 | 128/150 |
+| With Gemini | 65 | 15 | 59 | 11 | 128/150 |
+
+The same 128 pairs ranked MMS-TTS higher for both checkpoints. The other 22
+ranked Common Voice higher, with zero ties. Median MMS-TTS-minus-real score
+gaps were +0.312 without Gemini and +0.297 with Gemini.
+
+| Source | Without Gemini errors | With Gemini errors |
+| --- | ---: | ---: |
+| Common Voice | 77/450 (17.11%) | 75/450 (16.67%) |
+| MMS-TTS | 68/150 (45.33%) | 70/150 (46.67%) |
+| CosyVoice3 | 14/150 (9.33%) | 14/150 (9.33%) |
+| Llafazani | 1/150 (0.67%) | 1/150 (0.67%) |
+
+Activity is an energy proxy from 20 ms windows above both −50 dBFS and
+40 dB below the peak frame RMS. Internal pauses are inactive runs of at
+least 200 ms between active frames. Whole-file and active-only RMS use
+mono 16 kHz audio. Near clipping is any native-channel sample at absolute
+amplitude 0.999 or above. Results compare correct and incorrect clips
+overall and within source-specific duration quartiles. MP3 duration uses
+decoded samples and can be slightly shorter than the container header value.
+
+Common Voice false positives were longer (median 6.23 vs 4.90 s) with more
+active audio (4.28 vs 2.70 s) and less leading plus trailing quiet
+(1.17–1.18 vs 1.61–1.62 s). Higher activity fraction and less quiet at the
+edges corresponded to higher error in all four duration quartiles in both
+models. Whole-file RMS was about 2 dB higher for false positives and had the
+same direction in three quartiles. Internal-pause medians differed by at
+most 0.02 s. Only 9/450 real clips met the near-clipping criterion. Errors
+were 3/9 among them in both models, compared with 74/441 and 72/441 on the
+other real clips. The association was inconsistent across duration groups.
+
+Missed MMS-TTS clips were shorter (3.27 vs 4.26 s), had less active audio
+(2.10 vs 3.11 s), more edge quiet (0.76 vs 0.67 s) and lower whole-file RMS
+(about −28.04 vs −27.50 dBFS). The activity fraction, interior active time,
+edge quiet and whole-file RMS directions held in all four quartiles in both
+models. Clips with more internal pauses had higher error in the three
+quartiles where that comparison was possible. The overall median internal
+pause time was zero in both outcome groups. No synthetic clips met the
+near-clipping criterion.
+
+For Common Voice, 53 speakers contributed between 1 and 40 clips each.
+Two speakers with at least 14 clips had 9/17 and 7/14 false alarms in both
+models. At the pooled error rates for the corresponding duration strata,
+the expected counts were about 2.6 and 2.2. This is a descriptive check
+with sparse speakers and possible recording or text differences.
+
+The [blind A/B page](runs/v1_cnn_masked_gemini_seed42/validation_diagnostics/review.html) presents eight sentence pairs
+with shuffled A/B positions. Four error examples are matched to four pairs
+classified correctly by both models using the closest sum of absolute
+duration differences for the two members. The local answer key is separate.
+[Pair scores](runs/v1_cnn_masked_gemini_seed42/validation_diagnostics/mms_pairs.csv), [clip measures](runs/v1_cnn_masked_gemini_seed42/validation_diagnostics/per_clip.csv),
+[acoustic group summaries](runs/v1_cnn_masked_gemini_seed42/validation_diagnostics/acoustic_groups.csv),
+[length-stratified errors](runs/v1_cnn_masked_gemini_seed42/validation_diagnostics/stratified_error_rates.csv),
+[speaker counts and rates](runs/v1_cnn_masked_gemini_seed42/validation_diagnostics/common_voice_speakers.csv) and
+[summary](runs/v1_cnn_masked_gemini_seed42/validation_diagnostics/summary.json) contain the supporting results.
+
+Proposed next experiment: randomize the amount of leading and trailing
+quiet during training, drawing from the same distribution for human and AI.
+Keep the validation audio and model-selection procedure fixed and measure
+whether the error-rate gap by edge quiet shrinks within duration quartiles.
+This tests sensitivity to edge quiet while the current associations remain
+observational. The [seed-42 experiment](#masked-cnn-gemini-edge-quiet-seed42) below records the outcome.
+<!-- masked-cnn-gemini-diagnostic:end -->
+
+<!-- masked-cnn-gemini-edge-quiet:start -->
+<a id="masked-cnn-gemini-edge-quiet-seed42"></a>
+## Train-only edge quiet on the masked CNN with Gemini, seed 42
+
+The run reused the frozen 8,950-clip train manifest, seed, eight epochs,
+CPU configuration, initialization, shuffle order, class weights, 1,337-frame
+width and checkpoint selection procedure from the archived with-Gemini run.
+The original 900 validation audio files passed their SHA-256 checks. Replaying
+the archived checkpoint reproduced all 900 saved prediction records.
+
+The waveform transform located activity in 20 ms frames using the diagnostic
+RMS cutoff (above both −50 dBFS and 40 dB below peak frame RMS), with an
+additional −45 dBFS sample-peak guard and a 100 ms margin on either side.
+A clip with no detected activity keeps its entire original waveform. The
+transform replaces quiet outside the protected interval with digital
+silence. PCG64 seeded with 42 draws each side independently, per clip and
+epoch, from the same discrete uniform distribution of 0–500 ms in
+10 ms steps for both classes. The shared range fits the fixed input width
+without truncating audio or capping individual draws.
+
+The pre-training audit verified all 71,600 scheduled transforms across
+8,950 clips. The retained waveform was bitwise identical, including all
+internal pauses. All replacement samples were zero. The longest augmented
+input fit in 1,277 Mel frames. The transform removed quiet samples from at
+least one side of 3,865/4,000 human and 2,284/4,950 synthetic clips.
+The run took 50 min 55 s, including that audit and both replays.
+The 19 targeted unit tests passed. The final test audio remained untouched.
+
+| Model | Epoch | Threshold | Balanced accuracy | Common Voice false alarms | MMS-TTS recall | CosyVoice3 recall | Llafazani recall |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| With Gemini | 7 | `0.44994515362992943` | 82.22% | 75/450 (16.67%) | 80/150 (53.33%) | 136/150 (90.67%) | 149/150 (99.33%) |
+| With Gemini + edge-quiet augmentation | 3 | `0.54804828966479` | 82.33% | 65/450 (14.44%) | 70/150 (46.67%) | 137/150 (91.33%) | 149/150 (99.33%) |
+
+Balanced accuracy changed by +0.11 percentage points and Common Voice
+false alarms changed by -10. These are single-seed results on the
+validation set used for epoch and threshold selection. Gemini has no
+validation clips, so the experiment does not estimate recall for Gemini.
+The activity detector is an energy proxy for quiet boundaries.
+
+| Model | MMS-TTS higher | Common Voice higher | Ties | Median MMS-TTS minus Common Voice |
+| --- | ---: | ---: | ---: | ---: |
+| With Gemini | 128/150 | 22/150 | 0 | +0.297 |
+| With Gemini + edge-quiet augmentation | 120/150 | 30/150 | 0 | +0.191 |
+
+Pair rankings changed for 8 pairs (8 from MMS-TTS higher to Common Voice higher).
+
+Within each source-specific duration quartile, the original diagnostic
+cutoffs split clips at median edge quiet. The table compares the magnitude
+of the low-minus-high error-rate gap between models.
+
+| Source | Gap narrowed | Gap widened | Gap unchanged |
+| --- | ---: | ---: | ---: |
+| Common Voice | 4/4 | 0/4 | 0/4 |
+| MMS-TTS | 0/4 | 4/4 | 0/4 |
+| CosyVoice3 | 1/4 | 0/4 | 3/4 |
+| Llafazani | 0/4 | 0/4 | 4/4 |
+
+- [Comparison and checkpoint references](runs/v1_cnn_masked_gemini_edge_quiet_seed42/comparison.json) and [independent verification](runs/v1_cnn_masked_gemini_edge_quiet_seed42/independent_verification.json).
+- [Pre-training transform audit](runs/v1_cnn_masked_gemini_edge_quiet_seed42/transform_audit.json) and [train bounds for each clip](runs/v1_cnn_masked_gemini_edge_quiet_seed42/train_edge_bounds.csv).
+- [All 150 MMS-TTS/Common Voice pairs](runs/v1_cnn_masked_gemini_edge_quiet_seed42/mms_pairs.csv), [stratified rates](runs/v1_cnn_masked_gemini_edge_quiet_seed42/edge_quiet_stratified_error_rates.csv) and [quiet-error gaps](runs/v1_cnn_masked_gemini_edge_quiet_seed42/edge_quiet_error_gaps.csv).
+<!-- masked-cnn-gemini-edge-quiet:end -->
+
+### Exploratory validation comparison at a common false-alarm cap
+
+The two existing seed-42 checkpoints were compared using their saved scores
+for the same 900 validation clips. Each threshold is the smallest binary64
+value strictly above the 66th-highest Common Voice score under the rule
+`score_ai >= threshold`. For both models, the immediately lower threshold
+produces 66 false alarms.
+
+| Model | Threshold | Common Voice false alarms | MMS-TTS detected | Balanced accuracy |
+| --- | ---: | ---: | ---: | ---: |
+| With Gemini | `0.496590615006752` | 65/450 | 70/150 | 81.56% |
+| With Gemini + edge-quiet augmentation | `0.5480335039638236` | 65/450 | 70/150 | 82.33% |
+
+At the common cap, the augmented model detected seven additional synthetic
+clips overall and gained 0.78 percentage points in balanced accuracy.
+These are exploratory results because the same validation set supplied
+both the thresholds and the metrics. The test split remained untouched.
+[Operating-point report](runs/v1_cnn_masked_gemini_edge_quiet_seed42/validation_false_alarm_cap65.json).
+
+<!-- masked-cnn-gemini-edge-trim:start -->
+<a id="masked-cnn-gemini-edge-trim-seed42"></a>
+## Train-only edge trimming with Gemini, seed 42
+
+The approved rule reused the activity boundary detector from the edge
+silence audit. After mono conversion to 16 kHz, a 20 ms frame is protected
+if its RMS exceeds both −50 dBFS and the clip peak frame RMS minus 40 dB,
+or if any sample exceeds −45 dBFS in absolute amplitude. The contiguous
+interval from the first protected frame through the last is kept with
+up to 100 ms of original audio at each end. Clips with no detected activity
+are kept whole. Trimming precedes log-Mel extraction and applies to train.
+The original recordings and the 900 validation clips were preserved.
+
+The eight-epoch run used the same manifest, masked CNN architecture,
+initialization, epoch shuffles, CPU configuration, Adam setup, and
+checkpoint selection as the no-augmentation with-Gemini control. Both
+use the same train BCE weights (human 1.11875 and AI
+0.9040404040404041) and unweighted validation BCE. The selected epochs were
+7 for the control and 3 for the trimmed model.
+
+The pre-training audit reproduced the 10 pilot examples and all archived
+train boundaries. The counts include clips with at least one sample
+removed from either end. All 8,950 train and 900 validation file hashes
+were verified.
+
+| Source | Shortened | Train clips |
+| --- | ---: | ---: |
+| Common Voice | 3865 | 4000 |
+| MMS-TTS | 1188 | 1200 |
+| CosyVoice3 | 809 | 1200 |
+| Llafazani | 192 | 1200 |
+| Gemini | 95 | 1350 |
+
+The operating threshold was set for each saved checkpoint after model
+selection, as the smallest binary64 above the 66th-highest Common Voice
+score under the rule `score_ai >= threshold`.
+
+| Model | Threshold | Common Voice false alarms | Balanced accuracy | MMS-TTS recall | CosyVoice3 recall | Llafazani recall |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| With Gemini | `0.496590615006752` | 65/450 | 81.56% | 70/150 (46.67%) | 131/150 (87.33%) | 148/150 (98.67%) |
+| With Gemini and edge trim | `0.3343596780377874` | 65/450 | 81.67% | 71/150 (47.33%) | 131/150 (87.33%) | 148/150 (98.67%) |
+
+The trimmed model detected one additional MMS-TTS clip. Balanced
+accuracy increased by 0.11 percentage points. The threshold
+and metrics use the same validation partition and the result covers one
+seed. Validation contains no Gemini clips. Test audio remained untouched.
+All 23 targeted tests passed, and the per-clip decisions and trim counts
+were independently recomputed.
+
+- [Approved preflight evidence](runs/v1_cnn_masked_gemini_trim_seed42/preflight/preflight.json) and [configuration](runs/v1_cnn_masked_gemini_trim_seed42/configuration.json).
+- [Trim audit](runs/v1_cnn_masked_gemini_trim_seed42/trim_audit.json) and [per-clip trim boundaries](runs/v1_cnn_masked_gemini_trim_seed42/train_trim_bounds.csv).
+- [Comparison](runs/v1_cnn_masked_gemini_trim_seed42/comparison.json), [predictions at the cap](runs/v1_cnn_masked_gemini_trim_seed42/run_96tbh2tp/validation_cap65_predictions.jsonl) and [independent verification](runs/v1_cnn_masked_gemini_trim_seed42/independent_verification.json).
+<!-- masked-cnn-gemini-edge-trim:end -->
+
+<a id="final-v1-test-package"></a>
+## Final v1 test package — 2026-12-10
+
+The [readiness audit](runs/v1_final_test_readiness_2026-12-10/readiness_protocol.json)
+identified 175 eligible sentences among the 500 reserved v1 test IDs. The
+[frozen assignment](data/interim/v1_final_test_001/assignment.json) allocates
+174 pairs and one reserve with seed 42. Each pair uses one original Common
+Voice recording and one rendition of the same sentence. The 46 selected
+Common Voice speaker IDs appeared in the earlier test on different sentences.
+The sentence IDs and normalized texts have no prior exposure in the audited
+experiments. The selected speaker IDs are disjoint from historical fitting
+and selection and from v1 train and validation.
+
+| Generator | Pairs | Frozen voices |
+| --- | ---: | --- |
+| MMS-TTS | 58 | 58 single built-in voice |
+| CosyVoice3 | 58 | 29 Female and 29 Male |
+| Llafazani | 58 | 29 Agon and 29 Dardan |
+
+The 58 MMS-TTS and 58 Llafazani WAVs already present passed decoding, identity
+and SHA-256 checks against the frozen assignment. The local CosyVoice3 worker
+generated the missing 58 WAVs with the frozen settings after a cache-path type
+correction in `scripts/prepare_v1_final_test.py`. All assigned slots passed and
+the reserve was unused.
+
+| Role | Run | Seed | Epoch | Validation threshold | Checkpoint SHA-256 |
+| --- | --- | ---: | ---: | ---: | --- |
+| Primary | `run_8xs77aw2` | 44 | 8 | `0.3232223806325614` | `b15e30902e178936b10b373f2164d266990c4e8d1f017b1ef71e94093759af49` |
+| Paired MMS-weighted model | `run_8k4pk7d0` | 44 | 8 | `0.31449751763725203` | `3c86e669013a1fd9e64ff324498e7aab56ba4a28569be7aac4981f4389e8fd60` |
+
+All six checkpoint hashes match the audit. Recalculation from the saved
+validation predictions gives the primary model the highest combined
+CosyVoice3 and Llafazani recall, 289/300 (140/150 and 149/150), at the
+common operating point of 65/450 Common Voice false alarms. The paired
+model detects 287/300 at the same validation false-alarm count.
+
+The validation comparisons also tracked the effects of extra training
+weight for MMS-TTS. At 65/450 Common Voice false alarms, the weighted model
+caught 2, 6 and 40 additional MMS-TTS clips for seeds 42, 43 and 44,
+respectively. These are validation comparisons. [Seed 42 evidence](runs/v1_cnn_masked_gemini_mms_weighted_seed42/comparison.json), [seeds 43–44 evidence](runs/v1_cnn_masked_gemini_mms_weighted_seeds43_44/comparison.json).
+
+The [scoring protocol](data/interim/v1_final_test_001/scoring_protocol.json)
+fixes the same manifest order and audio bytes for both models, with the
+original log-Mel settings and length masks. The rule is `score_ai >= threshold`
+at each checkpoint's fixed validation threshold. The metrics are recall for
+CosyVoice3 and Llafazani individually (each denominator 58) and together
+(denominator 116), MMS-TTS recall (denominator 58), Common Voice false-alarm
+count and rate (denominator 174), and balanced accuracy across all 348 clips
+(the mean of synthetic recall and Common Voice specificity). The false-alarm
+cap applies in validation. Test thresholds are fixed throughout the evaluation.
+
+The [final manifest](data/interim/v1_final_test_001/test_pairs.jsonl) has SHA-256
+`786a685856e31321be69e10a5f7017c0e5f6cfbbb061c73c5d622eba77edb13a`.
+The [package audit](data/interim/v1_final_test_001/verification.json) decoded
+all 174 original MP3s and 174 synthetic WAVs and checked their format,
+waveform quality, provenance and hashes. The largest projected log-Mel
+input is 1,027 frames within the fixed 1,337-frame width. The audit accepts
+relative rounding differences of up to `1e-15` for RMS across the pinned
+NumPy environments and compares SHA-256 and all other waveform fields exactly.
+The [independent verification](data/interim/v1_final_test_001/independent_verification.json)
+confirmed the manifest, all 348 audio hashes and all six checkpoint hashes.
+Pronunciation and intelligibility remain pending author listening review.
+This milestone ended at technical verification, before classifier inference.
+
+<a id="final-v1-test-inference"></a>
+## Final v1 test inference — 2026-12-10
+
+The [pre-inference exposure audit](runs/v1_final_test_evaluation_2026-12-10/exposure_audit.json)
+linked the 58 MMS-TTS and 58 Llafazani WAVs reused from package preparation
+to their frozen test assignments through the generation journals, per-clip
+sidecars and SHA-256 hashes. All 174 pairs passed checks for original audio,
+synthetic provenance, exposure by sentence ID and normalized text, and
+speaker eligibility. The 46 speaker IDs had appeared in the earlier test on
+different sentences. Author listening review of pronunciation and
+intelligibility is pending.
+
+Two epoch-8 seed-44 checkpoints scored the 348 clips in manifest order,
+with the Common Voice clip first in each pair. Both used the same
+1,337-frame log-Mel input width and length masks. The fixed validation
+thresholds were `0.3232223806325614` for the primary and
+`0.31449751763725203` for the paired MMS-weighted model. Each decision
+used `score_ai >= threshold`.
+
+| Final test metric | Primary `run_8xs77aw2` | Paired `run_8k4pk7d0` |
+| --- | ---: | ---: |
+| MMS-TTS recall | 30/58 (51.72%) | 41/58 (70.69%) |
+| CosyVoice3 recall | 57/58 (98.28%) | 56/58 (96.55%) |
+| Llafazani recall | 58/58 (100.00%) | 58/58 (100.00%) |
+| CosyVoice3 and Llafazani recall | 115/116 (99.14%) | 114/116 (98.28%) |
+| Common Voice false alarms | 48/174 (27.59%) | 51/174 (29.31%) |
+| Balanced accuracy, all 348 clips | 77.87% | 79.89% |
+
+The paired MMS-weighted model detected 11 more MMS-TTS clips and one fewer
+CosyVoice3 clip, with three more Common Voice false alarms. Balanced
+accuracy increased by 2.01 percentage points in this seed-44 comparison.
+An independent pass reread both prediction files, verified all 696 clip
+records against manifest order and the frozen thresholds, and recomputed
+all metrics and confusion matrices.
+
+- [Primary clip predictions](runs/v1_final_test_evaluation_2026-12-10/run_8xs77aw2_predictions.jsonl)
+- [Paired clip predictions](runs/v1_final_test_evaluation_2026-12-10/run_8k4pk7d0_predictions.jsonl)
+- [Independently recomputed metrics and artifact hashes](runs/v1_final_test_evaluation_2026-12-10/metrics.json)
+
+## Exploratory OpenAI Realtime Albanian pilot — 2026-12-10
+
+Six author-supplied sentences showed zero normalized text matches across
+five pinned train, validation and test manifests, including a comparison
+that ignored punctuation. After the cost estimate was approved, OpenAI
+Realtime `gpt-realtime-2.1-mini` generated six clips in separate requests
+with the built-in `marin` voice. The original samples are preserved as mono
+24 kHz PCM16 WAVs. Total duration is 20.7 seconds and the estimated cost
+from API usage is USD 0.009246. The API transcripts match all six prompts
+when compared as normalized words.
+
+The author listened to all six clips, rated all six positively and reported
+no errors. The frozen primary checkpoint `run_8xs77aw2`, epoch 8, classified
+all six clips as AI at threshold `0.3232223806325614`. AI scores ranged from
+0.650131 to 0.916569. This separate exploratory result covers one voice and
+six synthetic clips.
+
+- [Preflight and overlap audit](data/interim/openai_realtime_albanian_pilot_001/preflight.json)
+- [Pilot manifest and clip hashes](data/interim/openai_realtime_albanian_pilot_001/pilot_manifest.json)
+- [Listening page](data/interim/openai_realtime_albanian_pilot_001/degjimi.html) and [author's recorded review](data/interim/openai_realtime_albanian_pilot_001/listening_review.json)
+- [Per-clip predictions](data/interim/openai_realtime_albanian_pilot_001/predictions.json) and [inference summary](data/interim/openai_realtime_albanian_pilot_001/inference_summary.json)
+
+<a id="realtime-extension"></a>
+## Exploratory OpenAI Realtime extension — 2026-12-10
+
+This extension contains 50 new Albanian sentences. The frozen plan uses the
+project's whitespace-based length categories of 2–6, 7–11 and 12–14 words.
+Normalized text, also compared without punctuation, produced zero matches
+within the extension, against the first six pilot texts or across the five
+pinned train, validation and test manifests. The frozen distribution is
+9/8/8 for `marin` and 8/9/8 for `cedar` in short/medium/long order. The mean
+word counts are 8.80 and 8.84, respectively. Each sentence has one voice.
+
+`gpt-realtime-2.1-mini` used the same reading instruction as the first pilot.
+The final 50 mono PCM16 WAVs at 24 kHz were verified by decoded PCM and WAV
+SHA-256. Every final API transcript matches its prompt after normalization
+and punctuation removal. The API marked the first attempt for clip 08
+incomplete at the output token limit. One retry at 240 tokens recovered the
+clip with the same text, voice and instructions. Both attempts were retained.
+Total final duration is 181.65 seconds. The usage-based cost estimate is
+USD 0.0825566, including the incomplete attempt. Manual listening is pending.
+
+The frozen `run_8xs77aw2` epoch 8 checkpoint scored the 50 clips with
+threshold `0.3232223806325614`. The counts below were recomputed from the
+saved per-clip scores and decisions.
+
+| Voice | Short | Medium | Long | Overall |
+| --- | ---: | ---: | ---: | ---: |
+| `marin` | 9/9 | 8/8 | 8/8 | 25/25 |
+| `cedar` | 7/8 | 9/9 | 8/8 | 24/25 |
+| Total | 16/17 | 17/17 | 16/16 | 49/50 |
+
+The only missed clip was `realtime-sq-ext-10` (`cedar`, short), with an AI
+score of 0.184968. The 98% recall is for this synthetic-only extension.
+Each voice received different sentences, so the results describe these
+assignments. The six-clip pilot and final v1 test retain their own results.
+
+- [Frozen assignment and overlap audit](data/interim/openai_realtime_albanian_extension_001/frozen_plan.json)
+- [Audio manifest, API usage and recovered attempt](data/interim/openai_realtime_albanian_extension_001/extension_manifest.json)
+- [Listening page](data/interim/openai_realtime_albanian_extension_001/degjimi.html)
+- [Per-clip predictions](data/interim/openai_realtime_albanian_extension_001/predictions.json) and [recomputed counts](data/interim/openai_realtime_albanian_extension_001/inference_summary.json)
+
+<a id="long-mms-pilot"></a>
+## Exploratory MMS-TTS pilot on 12–14-word Albanian sentences — 2026-12-10
+
+The frozen plan holds 17 sentences of 12 words, 17 of 13 and 16 of 14.
+All 50 are distinct under project normalization and a punctuation-insensitive
+comparison. The audit found zero overlaps across 19 local text inventories
+covering train, validation, the final v1 test and earlier pilots. Master
+seed 42 and the per-sentence seeds were frozen before synthesis.
+
+Local CPU generation reused the v1 MMS-TTS synthesis pipeline with
+`facebook/mms-tts-sqi`, revision `1ff16df5f391884d5ea36627298acb2e68b45be2`,
+and its single built-in voice. Speaking rate was 1.0, noise scale 0.667,
+and noise-scale duration 0.8. All 50 original mono 16 kHz float32 WAVs
+passed decoding and SHA-256 checks. Total duration was 288.672 seconds.
+Manual review of pronunciation and text match is pending.
+
+The primary `run_8xs77aw2` checkpoint at epoch 8 scored the pilot at the
+fixed validation threshold `0.3232223806325614`. The v1 column uses
+archived predictions from the same checkpoint and threshold, joined to
+the final v1 manifest by sentence ID and verified audio identity.
+
+| Word count | New pilot AI recall | Final v1 MMS-TTS AI recall |
+| --- | ---: | ---: |
+| 12 | 9/17 (52.94%) | 1/4 (25.00%) |
+| 13 | 8/17 (47.06%) | 3/6 (50.00%) |
+| 14 | 12/16 (75.00%) | 6/7 (85.71%) |
+| 12–14 | 29/50 (58.00%) | 10/17 (58.82%) |
+
+Both sets of counts were recomputed from saved predictions. This
+synthetic-only pilot has its own sentences and length quotas, and its
+results are reported separately from the final v1 test.
+
+- [Frozen prompts, seeds and overlap audit](data/interim/mms_tts_long_albanian_pilot_001/frozen_plan.json)
+- [WAV manifest and audio hashes](data/interim/mms_tts_long_albanian_pilot_001/pilot_manifest.json) and [listening page](data/interim/mms_tts_long_albanian_pilot_001/degjimi.html)
+- [Pilot predictions](data/interim/mms_tts_long_albanian_pilot_001/predictions.json), [archived v1 slice](data/interim/mms_tts_long_albanian_pilot_001/v1_mms_12_14_predictions.json) and [recomputed counts](data/interim/mms_tts_long_albanian_pilot_001/inference_summary.json)
+
+<a id="long-common-voice-pilot"></a>
+## Exploratory Common Voice pilot on 12–14-word Albanian sentences — 2026-12-10
+
+The local validated Common Voice 27 Albanian pool supplied 26 eligible
+original MP3s for the requested quotas of 17, 17 and 16. The frozen
+seed-42 selection uses all eligible recordings and all six eligible
+speaker IDs, with 15, 4, 3, 2, 1 and 1 clips per speaker. The audit found
+zero overlap in speaker ID, sentence ID, normalized text, recording path
+or audio SHA-256 with used v1 train, validation and final test data. It
+also checked text uniqueness within the pilot and against earlier
+audited pilot texts. All 26 originals passed decoding and hash checks.
+
+The disjointness claim is scoped to the evaluated v1 model data. All 26
+sentences were in the unused v1 test reservation. All six speaker IDs
+appeared in the older provisional baseline train or validation, which
+also used nine of these recordings and their texts. Expanding the
+speaker exclusion to that historical baseline leaves zero eligible
+validated recordings of these lengths. Manual listening remains pending.
+
+The primary `run_8xs77aw2` checkpoint (epoch 8) scored the original MP3s
+through the same feature and mask pipeline as the final v1 test at the
+frozen validation threshold `0.3232223806325614`.
+
+| Word count | Eligible and scored | Recognized as human | False alarms as AI |
+| --- | ---: | ---: | ---: |
+| 12 | 7 | 1 | 6 |
+| 13 | 13 | 3 | 10 |
+| 14 | 6 | 1 | 5 |
+| Total | 26 | 5 (19.23%) | 21 (80.77%) |
+
+The counts were recomputed from the saved predictions. The exploratory
+false-alarm rate describes this pool of 26 clips with unequal speaker
+contributions. It is recorded separately from the final v1 test result.
+
+- [Frozen manifest and exposure audit](data/interim/common_voice_long_albanian_pilot_001/frozen_manifest.json)
+- [Listening page for original recordings](data/interim/common_voice_long_albanian_pilot_001/degjimi.html)
+- [Per-clip predictions](data/interim/common_voice_long_albanian_pilot_001/predictions.json) and [recomputed counts](data/interim/common_voice_long_albanian_pilot_001/inference_summary.json)
+
+<a id="omnilingual-aln-audit"></a>
+## Omnilingual ASR `aln_Latn` metadata audit — 2026-12-10
+
+The two Parquet shards at revision `8648ba8946377697b427ae952076e49fc0e5e44d`
+are in `data/raw/omnilingual_asr/aln_Latn/`. Both match the upstream LFS
+SHA-256 values. The audit read Parquet metadata columns, including
+`duration` and `raw_text`, without decoding waveforms. It found 597 clips
+across two speaker IDs (`spk01` 298, `spk02` 299), with a median duration of
+23.61 s and a range of 14.22–35.26 s. After removing transcription tags,
+two segments had 14 words. Both are from `spk02`. There were zero exact
+normalized text matches across the 21 local inventories checked.
+
+All clips exceed the evaluation pipeline's input width of 1,337 log-Mel
+frames (approximately 13.37 s). The proposal is to assess segmentation
+on the 298 source recordings of `spk01` and reserve `spk02`'s 299 source
+recordings for evaluation if the corpus is used. This split would leave
+one evaluation speaker and no third speaker for independent validation.
+The milestone ended at metadata audit. [Pinned dataset card](https://huggingface.co/datasets/facebook/omnilingual-asr-corpus/blob/8648ba8946377697b427ae952076e49fc0e5e44d/README.md) · [Download evidence](data/interim/omnilingual_asr_aln_Latn_audit_001/download_manifest.json) · [Metadata audit](data/interim/omnilingual_asr_aln_Latn_audit_001/metadata_audit.json).
+
+<a id="phase-07-full-stack"></a>
+## 07 – Aplikacioni full-stack për detektimin e audios AI
+
+The experiment phase closes with `run_8xs77aw2`, epoch 8, and the frozen
+validation threshold `0.3232223806325614` as the starting point for the
+application specification. The [174-pair test](#final-v1-test-inference)
+provides the final v1 results. The generator pilots, the Common Voice
+stress test and the Omnilingual source audit are exploratory evidence.
+
+The first task is to define the initial release and specify the full user
+flow from audio upload through input handling, preprocessing and inference
+to the displayed score and label. Record input assumptions and the observed
+false-alarm limitations in the specification.
+
+Listening review remains pending for the full train/validation batches,
+the final v1 package, the 50-clip Realtime extension, the 50-clip MMS-TTS
+pilot and the 26-clip Common Voice pilot. The Gemini 30-voice sample and
+the first six OpenAI Realtime clips have author listening records.
+
+On 2026-12-10 at 18:02 (Europe/Budapest), the author sent Prof. Bardh Rugova
+an Outlook request for access to a recording subset of *Albanian Spoken Corpus
+in Kosovo 1.0* spanning several regions, with anonymized speaker IDs. The
+request asks about academic training and evaluation permissions, access terms
+and citation. The supplied `.eml` verifies the request. Access and permission
+remain unconfirmed. Keep the follow-up in the thesis journal.

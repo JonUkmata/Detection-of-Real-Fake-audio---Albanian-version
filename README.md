@@ -2,12 +2,15 @@
 
 A Bachelor's thesis project developing a system to classify Albanian speech as
 **Human** or **AI-generated** using deep learning. The repository documents
-the provisional baseline experiments and the v1 train/validation workflow.
+the provisional baseline, the final v1 evaluation and the exploratory audio
+pilots.
 
 ## Current status
 
-The v1 train/validation phase is complete. Earlier pilot and baseline
-milestones are listed below.
+The experiments phase is complete. The [final v1 evaluation](PROJECT_STATE.md#final-v1-test-inference)
+used 174 pairs. The primary checkpoint is `run_8xs77aw2`, epoch 8, with the
+validation threshold `0.3232223806325614`. Its balanced accuracy was 77.87%.
+The paired seed-44 model achieved 79.89% at its frozen threshold.
 
 - **Completed:** read-only Common Voice 27.0 Albanian metadata audit and notebook
   exploration, including speaker concentration, supplied-split text overlap,
@@ -34,8 +37,15 @@ milestones are listed below.
   labeled as AI in all three test pairs.
 - **Completed:** the Gemini listening pilot with 80 WAVs from 25 voices
   and an exploratory recall check on the three frozen v1 masked CNNs.
-- **In progress:** the 1,350-clip Gemini train batch with 30 approved voices.
-  Full-batch listening, final v1 test evaluation and the application remain open.
+- **Completed:** technical verification of the 1,350-clip Gemini train batch.
+  The author reviewed one clip per voice. Full-batch listening is pending.
+- **Exploratory:** [OpenAI Realtime](PROJECT_STATE.md#realtime-extension),
+  [long MMS-TTS](PROJECT_STATE.md#long-mms-pilot),
+  [long Common Voice](PROJECT_STATE.md#long-common-voice-pilot)
+  and the [Omnilingual ASR metadata audit](PROJECT_STATE.md#omnilingual-aln-audit).
+- **Next:** [07 – Aplikacioni full-stack për detektimin e audios AI](PROJECT_STATE.md#phase-07-full-stack).
+  Define the initial version and the flow from audio upload to the result.
+  Implementation remains pending.
 
 See the [exploration notebook](notebooks/01_dataset_exploration.ipynb),
 [reference metadata audit](reports/common_voice_27_sq_metadata_audit.json),
@@ -409,9 +419,11 @@ under `runs/` to inspect or reproduce the saved comparisons. The
 include validation-only model and threshold selection, fixed-threshold
 padding replays and references to the local evidence.
 
-Full-batch listening and final v1 test evaluation are pending. The
-[Gemini train-batch record](PROJECT_STATE.md#gemini-train-batch--2026-12-09)
-records the frozen plan and the current audit status.
+The [final v1 evaluation](PROJECT_STATE.md#final-v1-test-inference) is complete.
+Full-batch listening remains pending. The [Gemini train-batch record](PROJECT_STATE.md#gemini-train-batch--2026-12-09)
+records the frozen plan, verified WAVs and the author's listening sample.
+The archived audio, manifests, checkpoints and predictions linked from
+the project state are local artifacts under the repository's Git ignore rules.
 
 ## Gemini listening pilot and train batch
 
