@@ -16,6 +16,9 @@
     h3 { font-size: 1rem; }
     #progress, .pending, .status { color: #445a70; font-size: .9rem; }
     section { background: white; border: 1px solid #dbe5ec; border-radius: .75rem; padding: 1rem; margin-bottom: 1rem; }
+    body.single-clip main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; }
+    body.single-clip section { margin: 0; }
+    body.single-clip .voices { grid-template-columns: minmax(0, 1fr); }
     .voices { display: grid; grid-template-columns: repeat(5, minmax(10.5rem, 1fr)); gap: .6rem; overflow-x: auto; }
     article { padding: .75rem; border: 1px solid #ccdce7; border-radius: .5rem; background: #f8fbfc; min-width: 0; }
     audio { width: 100%; margin: .45rem 0; height: 2.5rem; }
@@ -41,6 +44,13 @@
   <script>
     "use strict";
     const pilot = JSON.parse(document.querySelector("#pilot").textContent);
+    if (pilot.title) {
+      document.title = pilot.title;
+      document.querySelector("h1").textContent = pilot.title;
+    }
+    document.body.classList.toggle("single-clip", Boolean(pilot.single_clip));
+    const matches = [["", "Zgjidh"], ["po", "Po"], ["jo", "Jo"]];
+    if (!pilot.binary_match) matches.push(["e paqartë", "E paqartë"]);
     const storageKey = "gemini-multivoice-" + pilot.config_sha256;
     const error = document.querySelector("#error");
     const download = document.querySelector("#export");
@@ -50,7 +60,7 @@
     const cards = new Map();
     let ratings = { ...pilot.ratings };
     const isComplete = rating => ["0", "1", "2"].includes(rating?.pronunciation) &&
-      ["po", "jo", "e paqartë"].includes(rating?.match);
+      Boolean(rating?.match && matches.some(([value]) => rating.match === value));
     let storageBlocked = false;
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
@@ -122,6 +132,15 @@
         const title = document.createElement("h3");
         title.textContent = clip.voice;
         card.append(title);
+        if (clip.new_voice || Number.isFinite(clip.duration_seconds)) {
+          const detail = document.createElement("p");
+          detail.className = "status";
+          detail.textContent = [
+            clip.new_voice && "Nuk u dëgjua në pilot",
+            Number.isFinite(clip.duration_seconds) && clip.duration_seconds.toFixed(2) + " s",
+          ].filter(Boolean).join(" ? ");
+          card.append(detail);
+        }
         voices.append(card);
         if (!clip.audio) {
           const pending = document.createElement("p");
@@ -143,7 +162,7 @@
         const pronunciation = addField(card, "select", "Shqiptimi", saved.pronunciation,
           [["", "Zgjidh"], ["0", "0 — i vështirë"], ["1", "1 — me gabime"], ["2", "2 — i qartë"]]);
         const match = addField(card, "select", "Përputhja me tekstin", saved.match,
-          [["", "Zgjidh"], ["po", "Po"], ["jo", "Jo"], ["e paqartë", "E paqartë"]]);
+          matches);
         const note = addField(card, "textarea", "Shënim opsional", saved.note);
         note.rows = 3;
         note.placeholder = "Natyrshmëria ose dallimi mes zërave";
@@ -177,7 +196,7 @@
       const url = URL.createObjectURL(new Blob(["\uFEFF", csv, "\r\n"], { type: "text/csv;charset=utf-8" }));
       const link = document.createElement("a");
       link.href = url;
-      link.download = planned.length > 20 ? "gemini-multivoice-zgjerim-vleresime.csv" : "gemini-multivoice-vleresime.csv";
+      link.download = pilot.export_name || (planned.length > 20 ? "gemini-multivoice-zgjerim-vleresime.csv" : "gemini-multivoice-vleresime.csv");
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     });

@@ -1,6 +1,8 @@
 import base64
 from collections import Counter
 from decimal import Decimal
+from io import BytesIO
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -11,6 +13,43 @@ from scripts import run_gemini_train_batch as batch
 
 
 class GeminiTrainBatchTests(unittest.TestCase):
+    def test_batch_api_hold_stops_standard_generation(self):
+        row = {"id": "reserved-id", "voice": "Orus"}
+        with TemporaryDirectory() as temporary, patch.object(batch, "make_request") as request:
+            output = Path(temporary)
+            fixture = batch.Batch(output, [row], {}, lambda _: {})
+            hold = output / "batch_api_probe_001" / "hold.json"
+            hold.parent.mkdir()
+            hold.write_text("{}", encoding="utf-8")
+            status = fixture.generate("fixture-key", Decimal("4.95"), probe_now=True)
+            self.assertEqual(status, "paused_for_batch_api_probe")
+            request.assert_not_called()
+            self.assertEqual(fixture.events, [])
+
+    def test_probe_now_sanitizes_quota_and_does_not_retry(self):
+        row = {"id": "fixture-id", "voice": "Charon"}
+        payload = {"error": {"message": "raw fixture secret", "details": [
+            {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "120s"},
+            {"@type": "type.googleapis.com/google.rpc.QuotaFailure", "violations": [
+                {"quotaMetric": "test.googleapis.com/requests", "quotaId": "RequestsPerDay",
+                 "quotaValue": "100", "description": "raw fixture secret"},
+            ]},
+        ]}}
+        error = HTTPError("https://example.invalid", 429, "quota", {"Retry-After": "90"},
+                          BytesIO(json.dumps(payload).encode()))
+        with TemporaryDirectory() as temporary, patch.object(batch, "sleep"), patch.object(
+                batch, "make_request", side_effect=error) as request:
+            fixture = batch.Batch(Path(temporary), [row], {}, lambda _: {})
+            fixture.record("http_error", row, http_status=429, retry_at=batch.time() + 3000)
+            self.assertEqual(fixture.generate("fixture-key", Decimal("4.95"), probe_now=True),
+                             "deferred_retry_after")
+            request.assert_called_once()
+            details = fixture.events[-1]
+            self.assertEqual(details["retry_after"], "90")
+            self.assertEqual(details["retry_info"], "120s")
+            self.assertEqual(details["quota_violations"][0]["quotaValue"], "100")
+            self.assertNotIn("raw fixture secret", json.dumps(details))
+
     def test_seeded_selection_preserves_counts_and_frontloads_five_probes(self):
         v1 = {}
         paired = {}

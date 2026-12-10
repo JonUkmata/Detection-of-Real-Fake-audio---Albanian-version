@@ -11,6 +11,7 @@ import msvcrt
 import os
 from pathlib import Path
 import random
+import re
 from tempfile import TemporaryDirectory
 from time import sleep, time
 from urllib.error import HTTPError, URLError
@@ -175,6 +176,58 @@ def retry_delay(header, now):
         return 60
 
 
+def quota_details(error, key):
+    """Keep only structured quota and delay fields from a rate-limit response."""
+    info = {}
+    header = error.headers.get("Retry-After", "").strip() if error.headers else ""
+    if header.isdecimal():
+        info["retry_after"] = header
+    elif header:
+        try:
+            info["retry_after"] = parsedate_to_datetime(header).isoformat()
+        except (TypeError, ValueError, OverflowError):
+            pass
+    try:
+        envelope = json.loads(error.read(65536))
+        body = envelope.get("error", {})
+    except (AttributeError, OSError, ValueError):
+        return info
+    if not isinstance(body, dict):
+        return info
+    violations = []
+    for detail in body.get("details") or []:
+        if not isinstance(detail, dict):
+            continue
+        kind = detail.get("@type")
+        if kind == "type.googleapis.com/google.rpc.RetryInfo":
+            delay = detail.get("retryDelay")
+            if isinstance(delay, str) and re.fullmatch(r"[0-9]{1,8}(?:\.[0-9]{1,9})?s", delay):
+                info["retry_info"] = delay
+        elif kind == "type.googleapis.com/google.rpc.QuotaFailure":
+            for violation in detail.get("violations") or []:
+                if not isinstance(violation, dict):
+                    continue
+                item = {}
+                for field in ("quotaMetric", "quotaId", "quotaValue"):
+                    value = violation.get(field)
+                    if type(value) is int and field == "quotaValue":
+                        item[field] = value
+                    elif (isinstance(value, str) and key not in value
+                          and re.fullmatch(r"[A-Za-z0-9_.:/-]{1,200}", value)):
+                        item[field] = value
+                if item:
+                    violations.append(item)
+    message = body.get("message", "")
+    if not violations and isinstance(message, str):
+        for metric, limit in re.findall(
+                r"Quota exceeded for metric:\s*([A-Za-z0-9_./-]+),\s*limit:\s*([0-9]+)", message):
+            if key not in metric:
+                violations.append({"quotaMetric": metric, "quotaValue": int(limit)})
+    if violations:
+        info["quota_violations"] = violations
+    return info
+
+
 class Batch:
     def __init__(self, output, rows, config, verify_wav):
         self.output, self.rows, self.verify_wav = output, rows, verify_wav
@@ -245,9 +298,12 @@ class Batch:
         }
         atomic_write(self.output / "summary.json", json_bytes(result))
 
-    def generate(self, key, budget):
+    def generate(self, key, budget, *, probe_now=False):
+        if (self.output / "batch_api_probe_001" / "hold.json").exists():
+            return "paused_for_batch_api_probe"
         last_request = max((e["unix"] for e in self.events if e["event"] == "request"), default=0)
         deferred = max((e.get("retry_at", 0) for e in self.events), default=0)
+        skip_previous_wait = probe_now
         for row in self.rows:
             if row["id"] in self.completed:
                 continue
@@ -255,22 +311,34 @@ class Batch:
                 estimated, unknown, _ = self.spending()
                 if estimated + (unknown + 1) * MAX_REQUEST_COST > budget:
                     return "budget_guard"
-                delay = max(0, last_request + INTERVAL - time(), deferred - time())
+                delay = max(0, last_request + INTERVAL - time(),
+                            0 if skip_previous_wait else deferred - time())
                 if delay > 600:
                     return "deferred_retry_after"
                 if delay > INTERVAL:
                     print(f"Retry-After: waiting {delay:.1f} seconds.", flush=True)
                 sleep(delay)
                 last_request = time()
+                if skip_previous_wait:
+                    deferred = 0
+                    skip_previous_wait = False
                 self.record("request", row)
                 try:
                     reply = make_request(row, key)
                 except HTTPError as error:
                     code = error.code
                     header = error.headers.get("Retry-After") if error.headers else None
+                    details = quota_details(error, key) if code == 429 else {}
                     error.close()
-                    deferred = time() + retry_delay(header, time()) if code in (429, 503) else 0
-                    self.record("http_error", row, http_status=code, retry_at=deferred)
+                    if code in (429, 503):
+                        now = time()
+                        header_delay = retry_delay(header, now) if header else 0
+                        info_delay = float(details.get("retry_info", "0s")[:-1])
+                        deferred = max(deferred, now + (max(header_delay, info_delay) or 60))
+                    self.record("http_error", row, http_status=code,
+                                retry_at=deferred if code in (429, 503) else 0, **details)
+                    if probe_now and code == 429:
+                        return "deferred_retry_after"
                     self.report(f"http_{code}")
                     if code in (429, 503) and attempt < 3:
                         continue
@@ -309,6 +377,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("prepare", "run", "audit"))
     parser.add_argument("--budget-usd", type=Decimal, help="Verified available Prepay amount without auto-reload.")
+    parser.add_argument("--probe-now", action="store_true",
+                        help="Try the next clip now and stop the run on HTTP 429.")
     args = parser.parse_args()
     if args.mode == "run" and (args.budget_usd is None or not args.budget_usd.is_finite() or args.budget_usd <= 0):
         parser.error("Run requires a positive confirmed --budget-usd.")
@@ -322,7 +392,7 @@ def main():
         batch = Batch(OUTPUT, rows, config, verify_wav)
         status = "complete" if len(batch.completed) == len(rows) else "prepared"
         if args.mode == "run" and status != "complete":
-            status = batch.generate(require_api_key("GEMINI_API_KEY"), args.budget_usd)
+            status = batch.generate(require_api_key("GEMINI_API_KEY"), args.budget_usd, probe_now=args.probe_now)
         elif args.mode == "audit" and status != "complete":
             status = "partial"
         batch.audit()
