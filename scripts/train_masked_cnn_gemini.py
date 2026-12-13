@@ -174,10 +174,10 @@ def weights_for(samples):
     }
 
 
-def evaluate(root, checkpoint_path, config, validation, cache, selected, output):
+def evaluate(root, checkpoint_path, config, validation, cache, selected, output, *, model_factory=MaskedSmallCNN):
     checkpoint = torch.load(root / checkpoint_path, map_location="cpu", weights_only=True)
     require(checkpoint["selected"] == selected and checkpoint["configuration"] == vars(config), "Checkpoint metadata differs from history")
-    model = MaskedSmallCNN().to(memory_format=torch.channels_last)
+    model = model_factory().to(memory_format=torch.channels_last)
     model.load_state_dict(checkpoint["model_state_dict"])
     model.eval()
     labels, batches = training._make_batches(to_samples(root, validation), config.mel_frames, config.batch_size,
