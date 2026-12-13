@@ -7,10 +7,14 @@ pilots.
 
 ## Current status
 
-The experiments phase is complete. The [final v1 evaluation](PROJECT_STATE.md#final-v1-test-inference)
-used 174 pairs. The primary checkpoint is `run_8xs77aw2`, epoch 8, with the
-validation threshold `0.3232223806325614`. Its balanced accuracy was 77.87%.
-The paired seed-44 model achieved 79.89% at its frozen threshold.
+The [original final v1 evaluation](PROJECT_STATE.md#final-v1-test-inference)
+used 174 pairs. The primary checkpoint, `run_8xs77aw2`, epoch 8, reached
+77.87% balanced accuracy at its frozen validation threshold. The paired
+seed-44 model reached 79.89%. The [later paired comparison](reports/v1_band_stats_vs_app_test173.md)
+used a common subset of 173 pairs. On that subset, the BandStatsCNN
+checkpoint `run_mmgkus9y`, epoch 8, reached 93.64% balanced accuracy
+with 8/173 human false alarms at the operating point now used by the
+local app.
 
 - **Completed:** read-only Common Voice 27.0 Albanian metadata audit and notebook
   exploration, including speaker concentration, supplied-split text overlap,
@@ -43,9 +47,9 @@ The paired seed-44 model achieved 79.89% at its frozen threshold.
   [long MMS-TTS](PROJECT_STATE.md#long-mms-pilot),
   [long Common Voice](PROJECT_STATE.md#long-common-voice-pilot)
   and the [Omnilingual ASR metadata audit](PROJECT_STATE.md#omnilingual-aln-audit).
-- **Next:** [07 – Aplikacioni full-stack për detektimin e audios AI](PROJECT_STATE.md#phase-07-full-stack).
-  Define the initial version and the flow from audio upload to the result.
-  Implementation remains pending.
+- **Application:** Zëri runs locally from the separate Git repository
+  `Albanian-Voice-Detection-App`, which contains the frontend, backend
+  and inference API. See the [research and application handoff](reports/v1_research_and_app_handoff.md).
 
 See the [exploration notebook](notebooks/01_dataset_exploration.ipynb),
 [reference metadata audit](reports/common_voice_27_sq_metadata_audit.json),

@@ -1,7 +1,7 @@
 
 # Project State — Albanian Real/Fake Audio Detection
 
-Last Updated: 2026-12-10
+Last Updated: 2026-12-13
 
 <a id="verified-documentation-status"></a>
 ## Verified status and restart point
@@ -16,6 +16,10 @@ provisional baseline and pilot history.
 | v1 dataset | 5,000 Common Voice sentences split 4,000/500/500. Each of MMS-TTS, CosyVoice3 and Llafazani has 1,200 assigned train and 150 assigned validation IDs and verified WAVs. | Full-batch listening for train and validation is pending. |
 | Final v1 test | Both frozen seed-44 checkpoints scored the same 348 clips. Balanced accuracy was 77.87% for the primary model and 79.89% for the paired model. | Author listening review is pending. See the [final results](#final-v1-test-inference). |
 | v1 CNN | 7,200 train and 900 validation clips. Across seeds 42–44, masked pooling improved validation balanced accuracy by 12.04 percentage points on average (sample SD 7.35). | The two seed-44 checkpoints and thresholds were selected in validation before [final scoring](#final-v1-test-inference). |
+| Exploratory AASIST | Same 900 v1 validation clips as the frozen primary CNN. Balanced accuracy 45.44% for AASIST and 82.44% for CNN. | Validation was used for threshold selection and reporting. See the [comparison](#aasist-v1-validation). |
+| Exploratory WavLM + Nes2Net-X | Same 900 v1 validation clips. Balanced accuracy 62.33%, ROC-AUC 0.667210 and 65/450 false alarms. | Validation threshold selection and reporting. See the [comparison](#nes2net-v1-validation). |
+| CNN with masked spectral-band statistics | On the same 900 validation clips, the new CNN needed 5/450 false alarms for 395/450 synthetic detections, compared with 65/450 for the MMS-weighted CNN. At 65/450 the new CNN achieved 92.56% balanced accuracy. | Single-seed exploratory validation result. See the [retraining](#v1-band-stats-cnn). |
+| Band-statistics CNN on the 173-pair v1 test subset | The candidate produced 18 or 8 false alarms out of 173, with 168 or 159 synthetic detections. The former application checkpoint produced 48 false alarms and 144 detections. | The local app uses the higher threshold. Measure it on a new independent cohort. See the [paired comparison](#v1-band-stats-test173). |
 | Historical baseline CNN | Notebook 12 fixes six provisional checkpoints for seeds 42–44. Mean paired balanced accuracy gains from duration weighting were +5.33 pp in validation and +2.00 pp in the older test. | The provisional test overlaps the v1 test pool. See the v1 exposure audit below. |
 | Gemini | The author listened to all 80 pilot WAVs from 25 voices and reported no errors. For the train batch, the author approved all 30 voices. | See the [train batch](#gemini-train-batch--2026-12-09) for generation and audit status. |
 | Train-only edge quiet | Seed-42 with-Gemini comparison completed on 900 original validation clips. Balanced accuracy 82.22% → 82.33%. | See the [validation results](#masked-cnn-gemini-edge-quiet-seed42). |
@@ -2649,19 +2653,210 @@ recordings for evaluation if the corpus is used. This split would leave
 one evaluation speaker and no third speaker for independent validation.
 The milestone ended at metadata audit. [Pinned dataset card](https://huggingface.co/datasets/facebook/omnilingual-asr-corpus/blob/8648ba8946377697b427ae952076e49fc0e5e44d/README.md) · [Download evidence](data/interim/omnilingual_asr_aln_Latn_audit_001/download_manifest.json) · [Metadata audit](data/interim/omnilingual_asr_aln_Latn_audit_001/metadata_audit.json).
 
+<a id="aasist-v1-validation"></a>
+## Exploratory AASIST comparison on v1 validation — 2026-12-12
+
+Official AASIST and the frozen seed-44 CNN `run_8xs77aw2`, epoch 8,
+were compared on the same 900 v1 validation clips. CNN predictions came
+from the archive at `0.3232223806325614`. All IDs, source labels, paths and
+audio SHA-256 hashes matched the pinned manifest. The 8-clip smoke run
+covered two clips from each source before full inference.
+
+| Metric | AASIST | CNN, epoch 8 |
+| --- | ---: | ---: |
+| Balanced accuracy | 45.44% | 82.44% |
+| ROC-AUC | 0.515062 | 0.911595 |
+| Common Voice false alarms | 65/450 (14.44%) | 65/450 (14.44%) |
+| Recall MMS-TTS | 0/150 (0.00%) | 68/150 (45.33%) |
+| Recall CosyVoice3 | 9/150 (6.00%) | 140/150 (93.33%) |
+| Recall Llafazani | 15/150 (10.00%) | 149/150 (99.33%) |
+
+AASIST used commit `a04c9863f63d44471dde8a6abcb3b082b07cd1d1` and `models/weights/AASIST.pth`
+with SHA-256 `51d2d9cf0738172f61e2a384ec50a54a55363240f67c971ed55a92435bc1a1c0`. SoundFile decoding and conditional mono
+conversion and 16 kHz resampling fed the official 64,600-sample eval
+padding. The AI score was the negative of the official bona-fide
+logit. The minimum binary64 threshold giving at most 65 false alarms
+was `4.016286849975587`. Its immediate predecessor
+`4.016286849975586` gave
+66 false alarms.
+
+AASIST corrected 0 CNN errors and added
+68 new errors on MMS-TTS. On Common Voice, it
+corrected 52 and added 52.
+The same validation clips were used to choose the operating point and
+measure performance. The comparison is exploratory.
+
+- [Report and reproduction instructions](reports/v1_aasist_validation_comparison.md)
+- [Configuration, hashes and metrics](runs/v1_aasist_comparison_2026-12-12/summary.json) · [Smoke run](runs/v1_aasist_comparison_2026-12-12_smoke/summary.json)
+- [AASIST scores](runs/v1_aasist_comparison_2026-12-12/aasist_scores.jsonl) · [Paired predictions](runs/v1_aasist_comparison_2026-12-12/paired_predictions.jsonl) · [Independent verification](runs/v1_aasist_comparison_2026-12-12/verification.json)
+
+<a id="nes2net-v1-validation"></a>
+## Exploratory WavLM + Nes2Net-X comparison on v1 validation — 2026-12-12
+
+The author-linked ASVspoof 5 checkpoint `epoch_14_0.051.pth`
+from `asvspoof5` commit `fceab5f2e30a96bcfaee941f5fc5a002b59fc3be` loaded strictly.
+Its SHA-256 is `153bc119a47a7c826d1e822ca898525889a1b615e88f442ae947bbd0961e0a7f`. The official configuration
+uses WavLM-Large, nested ratios 8×8, SE ratio 1, dilation 1 and mean
+pooling. The frozen model scored the same 900 clips as the archived
+CNN `run_8xs77aw2`, epoch 8, and the official AASIST baseline.
+
+| Metric | WavLM + Nes2Net-X | CNN, epoch 8 | AASIST |
+| --- | ---: | ---: | ---: |
+| ROC-AUC | 0.667210 | 0.911595 | 0.515062 |
+| Balanced accuracy | 62.33% | 82.44% | 45.44% |
+| Common Voice false alarms | 65/450 (14.44%) | 65/450 (14.44%) | 65/450 (14.44%) |
+| Recall MMS-TTS | 85/150 (56.67%) | 68/150 (45.33%) | 0/150 (0.00%) |
+| Recall CosyVoice3 | 17/150 (11.33%) | 140/150 (93.33%) | 9/150 (6.00%) |
+| Recall Llafazani | 74/150 (49.33%) | 149/150 (99.33%) | 15/150 (10.00%) |
+
+The CPU smoke run scored 8 clips in
+17.42 s. Audio was adapted to mono 16 kHz before
+the official 64,600-sample prefix or repeat padding. The AI score was
+the negative of the official bona-fide logit. The minimum binary64
+threshold was `-4.067438125610351`. Its immediate predecessor
+gave 66 false alarms.
+Nes2Net-X corrected 41 CNN errors on
+MMS-TTS and introduced 24. On Common Voice
+it corrected 55 and introduced 55.
+Threshold selection and reporting used the same validation clips.
+
+- [Report and reproduction instructions](reports/v1_nes2net_validation_comparison.md)
+- [Smoke run](runs/v1_nes2net_comparison_2026-12-12_smoke/summary.json) · [Checkpoint provenance](runs/v1_nes2net_comparison_2026-12-12_smoke/checkpoint_provenance.json) · [Configuration and results](runs/v1_nes2net_comparison_2026-12-12/summary.json)
+- [Nes2Net-X scores](runs/v1_nes2net_comparison_2026-12-12/nes2net_scores.jsonl) · [Paired predictions](runs/v1_nes2net_comparison_2026-12-12/paired_predictions.jsonl) · [Independent verification](runs/v1_nes2net_comparison_2026-12-12/verification.json)
+
+<a id="verispoof-plus-v1-preflight"></a>
+## VeriSpoof-Plus validation preflight — 2026-12-12
+
+All 900 v1 validation audio files matched the pinned manifest by ID and
+SHA-256 and decoded to finite, nonempty mono audio. The saved CNN,
+AASIST and Nes2Net-X predictions matched the same manifest. Official
+VeriSpoof code is pinned to `cd98143d59bdf0e90276ab792e8df240cd76020b`
+and `AustinXiao/VeriSpoof-Plus` to `ef5b12112da17e0949b5e19fe0f9f198c9570fd9`.
+Detection exports the official spoof-minus-bona-fide log-likelihood.
+
+The local GeForce 930MX (compute capability 5.0, 2,048 MiB) is below
+the official native CUDA bf16 requirement. The author approved a
+private Colab probe with a notebook-generated WAV and zero extra
+cost. Browser automation stopped before opening Colab because the
+selected Node 22.15.0 runtime is below its 22.22.0 minimum. No Colab GPU
+was assigned. This attempt transferred no audio or project files. The
+probe and full validation were subsequently completed in Lightning.
+See the [successful comparison](#verispoof-plus-v1-results).
+
+- [Preflight report](reports/v1_verispoof_plus_preflight.md)
+- [Local verification evidence](runs/v1_verispoof_plus_preflight_2026-12-12/preflight.json)
+- [Prepared validation notebook](notebooks/14_v1_verispoof_plus_gpu_validation.ipynb)
+
+<a id="verispoof-plus-v1-results"></a>
+## VeriSpoof-Plus exploratory validation comparison — 2026-12-13
+
+The frozen VeriSpoof-Plus checkpoint scored the same 900 v1 validation clips
+on an NVIDIA L4 in the private Lightning Studio. At 65/450 Common Voice
+false alarms, it detected all 450 synthetic clips. Balanced accuracy was
+92.78% and ROC-AUC was 0.995462. It corrected 152 CNN errors and introduced
+59. The 8-clip smoke test passed, and independent recomputation from the
+paired predictions matched the reported metrics. Threshold selection and
+reporting used the same validation set.
+
+- [Report](reports/v1_verispoof_plus_preflight.md)
+- [Metrics](runs/v1_verispoof_plus_comparison_2026-12-13/summary.json)
+- [Paired predictions](runs/v1_verispoof_plus_comparison_2026-12-13/paired_predictions.jsonl)
+
+<a id="v1-band-stats-cnn"></a>
+## CNN with masked spectral-band statistics — 2026-12-13
+
+The seed-44 run kept the MMS-weighted training recipe, frozen v1
+train/validation manifest, preprocessing and epoch selection. The two
+convolutions feed masked means and population standard deviations in four
+Mel bands. The new readout has 1,377 trainable parameters overall.
+Checkpoint `run_mmgkus9y`, epoch 8, scored 92.56% balanced accuracy and
+0.993175 ROC-AUC at 65/450 false alarms. It detected 150/150 MMS-TTS,
+148/150 CosyVoice3 and 150/150 Llafazani. The MMS-weighted reference
+achieved 86.67% balanced accuracy at the same alarm count.
+
+At equal recall of 395/450 synthetic clips, the new CNN needed 5/450
+false alarms. The weighted CNN needed 65/450 and VeriSpoof-Plus needed
+8/450. The new CNN's validation threshold of `0.4237190944994857`
+maximizes balanced accuracy under the existing rule, giving 13/450 false
+alarms and 430/450 synthetic detections. The matched-recall threshold
+`0.6450249700538023` is documented separately. These operating points
+were explored on validation. The final test was outside this experiment.
+
+- [Analysis and results](reports/v1_verispoof_inspired_cnn_analysis.md)
+- [Configuration](runs/v1_cnn_band_stats_seed44_2026-12-13/protocol.json) · [Metrics](runs/v1_cnn_band_stats_seed44_2026-12-13/summary.json)
+- [False-alarm and recall tradeoff](runs/v1_cnn_band_stats_seed44_2026-12-13/real_voice_tradeoff.json) · [Paired predictions](runs/v1_cnn_band_stats_seed44_2026-12-13/paired_predictions.jsonl)
+
+<a id="v1-band-stats-test-preflight"></a>
+## Band-statistics CNN on the final v1 test — preflight, 2026-12-13
+
+The epoch-8 candidate `run_mmgkus9y` reproduced all 900 archived
+validation scores exactly. Its two frozen thresholds are
+`0.4237190944994857` (430/450 synthetic detections, 13/450 false alarms)
+and `0.6450249700538023` (395/450 detections, 5/450 false alarms).
+The preflight verified all 348 test audio hashes and the 348 archived
+application decisions at `0.3232223806325614`.
+
+Exact checks found no overlap by ID, normalized text, audio path, SHA-256
+or Common Voice speaker metadata. A further punctuation-insensitive check
+found one test sentence (CosyVoice3 pair `030dd51e…`) with the same
+wording as a train sentence (`0ac7d43d…`) after removing the final period.
+Candidate inference on the 174-pair manifest stopped at the author's
+requested checkpoint. The author then approved a 173-pair comparison
+excluding that pair for both models. The full manifest and original
+application results were retained. The approved comparison is recorded below.
+
+- [Preflight report](reports/v1_band_stats_vs_app_test_preflight.md)
+- [Frozen thresholds, hashes and exact collision](runs/v1_band_stats_vs_app_test_2026-12-13/preflight_blocked.json)
+
+<a id="v1-band-stats-test173"></a>
+## Band-statistics CNN on the 173-pair v1 test subset — 2026-12-13
+
+The repeated full-manifest text audit reproduced one match with train
+and zero with validation. It used NFC, casefold and whitespace collapse,
+then replaced Unicode punctuation with spaces and collapsed whitespace
+again. The CosyVoice3 pair `030dd51e…` was excluded for both models.
+The manifest of 173 Common Voice, 58 MMS-TTS, 57 CosyVoice3 and 58
+Llafazani clips was hashed and locked before the epoch-8 candidate's
+single inference pass. Archive identity and all saved decisions were
+verified against the fixed thresholds.
+
+| Model and threshold | False alarms | Synthetic detections | MMS-TTS | CosyVoice3 | Llafazani | Balanced accuracy |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Application `run_8xs77aw2`, `0.3232223806325614` | 48/173 | 144/173 | 30/58 | 56/57 | 58/58 | 77.75% |
+| Candidate `run_mmgkus9y`, `0.4237190944994857` | 18/173 | 168/173 | 55/58 | 55/57 | 58/58 | 93.35% |
+| Candidate `run_mmgkus9y`, `0.6450249700538023` | 8/173 | 159/173 | 53/58 | 48/57 | 58/58 | 93.64% |
+
+Against the application, the main threshold corrected 31 human false
+alarms and added one. The higher threshold corrected 40 and added zero.
+Moving to the higher threshold avoided 10 additional false alarms at
+the cost of 9 synthetic detections, including 7 CosyVoice3 clips.
+This was a paired comparison on the reused v1 test subset. At the
+author's request, the local application now serves `run_mmgkus9y`,
+epoch 8, at the fixed operating point `0.6450249700538023`, prioritizing
+fewer false alarms. All seven API regression clips matched their
+archived labels, with maximum absolute score difference `5.44669182e-08`.
+The next evaluation is to measure false alarms and generator recall
+at the fixed thresholds on a new independent cohort.
+
+- [Results report](reports/v1_band_stats_vs_app_test173.md)
+- [Frozen subset](runs/v1_band_stats_vs_app_test173_2026-12-13/test_pairs_173.jsonl) · [Pre-inference lock](runs/v1_band_stats_vs_app_test173_2026-12-13/pre_inference_lock.json)
+- [Paired predictions](runs/v1_band_stats_vs_app_test173_2026-12-13/paired_predictions.jsonl) · [Recomputed metrics](runs/v1_band_stats_vs_app_test173_2026-12-13/summary.json)
+
 <a id="phase-07-full-stack"></a>
 ## 07 – Aplikacioni full-stack për detektimin e audios AI
 
-The experiment phase closes with `run_8xs77aw2`, epoch 8, and the frozen
-validation threshold `0.3232223806325614` as the starting point for the
-application specification. The [174-pair test](#final-v1-test-inference)
-provides the final v1 results. The generator pilots, the Common Voice
-stress test and the Omnilingual source audit are exploratory evidence.
+The initial application used `run_8xs77aw2`, epoch 8, based on the
+[174-pair test](#final-v1-test-inference). Zëri now runs locally from the
+separate repository `Albanian-Voice-Detection-App` with `run_mmgkus9y`,
+epoch 8, based on the [paired 173-pair comparison](#v1-band-stats-test173).
+The frontend, Django API, inference code and application tests are in
+that repository at commit `bb29da1`. The local API retains the former
+model version on historical analyses.
 
-The first task is to define the initial release and specify the full user
-flow from audio upload through input handling, preprocessing and inference
-to the displayed score and label. Record input assumptions and the observed
-false-alarm limitations in the specification.
+The [research and application handoff](reports/v1_research_and_app_handoff.md)
+records the user flow, private audio storage, segmentation and model
+integration. Independent evaluation of long recordings and the audio
+retention period remain open.
 
 Listening review remains pending for the full train/validation batches,
 the final v1 package, the 50-clip Realtime extension, the 50-clip MMS-TTS
