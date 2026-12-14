@@ -1,7 +1,7 @@
 
 # Project State — Albanian Real/Fake Audio Detection
 
-Last Updated: 2026-12-13
+Last Updated: 2026-12-14
 
 <a id="verified-documentation-status"></a>
 ## Verified status and restart point
@@ -36,14 +36,37 @@ Bachelor's thesis project focused on detecting AI-generated
 versus real human speech in the Albanian language using
 Deep Learning.
 
+The intended application is a second look at the origin of a clear Albanian
+voice message with one speaker, little background noise, and no music.
+A suspicious or threatening message is an example of a case for human review.
+The model scores voice origin. Content and risk are assessed by the reviewer.
+Social-media audio experiments are closed as exploratory work. The next
+evaluation of the intended use case would require labeled voice messages
+with documented provenance. The existing v1 results describe the v1 clips.
+
 ## Current Phase
 
 The v1 dataset construction and CNN train/validation phase is closed.
 Final v1 classifier inference is complete for both frozen seed-44 models.
 The metrics were independently recomputed from the saved predictions.
-The restart point is [07 – Aplikacioni full-stack për detektimin e audios AI](#phase-07-full-stack).
-Its first task is to define the initial version and the flow from audio upload
-to the displayed result. Implementation remains pending.
+The [full-stack application phase](#phase-07-full-stack) has a working local
+implementation in the separate Albanian-Voice-Detection-App repository.
+Zëri runs frozen `run_mmgkus9y`, epoch 8, at threshold `0.6450249700538023`.
+Port 8001 uses local SQLite and private disk storage with Supabase Auth.
+Port 8002 uses the same Auth service, isolated PostgreSQL and private
+Storage. A user's consent in Profile controls administrator access to that
+user's recordings and reports. The latest interface shows upload progress,
+confirmation upon file selection and the overall AI percentage. Clearing the
+analysis screen leaves the stored history intact.
+
+The last full application audit passed 13 Django tests, the migration check
+and browser flows in Chrome. The real-checkpoint integration reproduced
+seven archived labels with maximum absolute score difference
+`5.44669182e-08`. The research restart point is an independent evaluation on
+labeled Albanian voice messages. The application restart point is a short
+private demonstration with test audio, plus verification of actual email
+delivery if testers will create accounts. Deployment through an external
+tunnel remains a proposal. [Consultation report](reports/zeri_thesis_consultation_2026-12-14.md)
 
 ### Historical Phase 1 status
 
